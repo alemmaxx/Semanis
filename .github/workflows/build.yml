@@ -1,0 +1,317 @@
+name: Build Semanis APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # ============ Semanis (POS kedai waffle) ============
+  semanis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Pasang ImageMagick (ikon)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+
+      - name: Cari fail app (index.html)
+        run: |
+          # Sokong fail di root repo ATAU dalam subfolder (cth: Semanis/index.html)
+          if [ -f index.html ]; then APP=.; else APP=$(dirname "$(find . -name index.html -not -path './node_modules/*' -not -path './.git/*' | head -1)"); fi
+          if [ -z "$APP" ] || [ ! -f "$APP/index.html" ]; then echo "::error::index.html tidak dijumpai dalam repo. Muat naik index.html, icon-192.png & icon-512.png."; exit 1; fi
+          APP=$(cd "$APP" && pwd)
+          echo "APP=$APP" >> $GITHUB_ENV
+          echo "Folder app: $APP"; ls -la "$APP"
+
+      - name: Sediakan projek Capacitor
+        run: |
+          mkdir -p www
+          cp "$APP/index.html" www/
+          cp "$APP/icon-192.png" "$APP/icon-512.png" www/ || true
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/app@6 @capacitor/status-bar@6
+          cp node_modules/@capacitor/core/dist/capacitor.js www/ || echo "capacitor.js tiada - guna fallback"
+          npx cap init "Semanis" com.semanis.pos --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Plugin printer Bluetooth
+        run: |
+          DIR=android/app/src/main/java/com/semanis/pos
+          mkdir -p $DIR
+          cat > $DIR/MainActivity.java <<'EOF'
+          package com.semanis.pos;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(BtPrinterPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+          cat > $DIR/BtPrinterPlugin.java <<'EOF'
+          package com.semanis.pos;
+
+          import android.Manifest;
+          import android.annotation.SuppressLint;
+          import android.bluetooth.BluetoothAdapter;
+          import android.bluetooth.BluetoothDevice;
+          import android.bluetooth.BluetoothSocket;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.provider.Settings;
+          import android.util.Base64;
+
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+
+          import java.io.OutputStream;
+          import java.util.UUID;
+
+          @CapacitorPlugin(
+              name = "BtPrinter",
+              permissions = { @Permission(alias = "bt", strings = { Manifest.permission.BLUETOOTH_CONNECT }) }
+          )
+          public class BtPrinterPlugin extends Plugin {
+              private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+              private BluetoothSocket socket;
+
+              private boolean needPerm() {
+                  return Build.VERSION.SDK_INT >= 31 && getPermissionState("bt") != PermissionState.GRANTED;
+              }
+
+              @PluginMethod
+              public void list(PluginCall call) {
+                  if (needPerm()) { requestPermissionForAlias("bt", call, "permCallback"); return; }
+                  doList(call);
+              }
+
+              @PluginMethod
+              public void connect(PluginCall call) {
+                  if (needPerm()) { requestPermissionForAlias("bt", call, "permCallback"); return; }
+                  doConnect(call);
+              }
+
+              @PermissionCallback
+              private void permCallback(PluginCall call) {
+                  if (getPermissionState("bt") != PermissionState.GRANTED) {
+                      call.reject("Kebenaran Bluetooth ditolak. Benarkan 'Peranti berdekatan' dalam tetapan app.");
+                      return;
+                  }
+                  if ("connect".equals(call.getMethodName())) doConnect(call); else doList(call);
+              }
+
+              @SuppressLint("MissingPermission")
+              private void doList(PluginCall call) {
+                  try {
+                      BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+                      if (a == null) { call.reject("Telefon ini tiada Bluetooth"); return; }
+                      JSObject r = new JSObject();
+                      JSArray arr = new JSArray();
+                      r.put("enabled", a.isEnabled());
+                      if (a.isEnabled()) {
+                          for (BluetoothDevice d : a.getBondedDevices()) {
+                              JSObject o = new JSObject();
+                              o.put("name", d.getName());
+                              o.put("address", d.getAddress());
+                              arr.put(o);
+                          }
+                      }
+                      r.put("devices", arr);
+                      call.resolve(r);
+                  } catch (Exception e) {
+                      call.reject("Gagal senarai peranti: " + e.getMessage());
+                  }
+              }
+
+              @SuppressLint("MissingPermission")
+              private void doConnect(final PluginCall call) {
+                  final String addr = call.getString("address");
+                  if (addr == null) { call.reject("Tiada alamat printer"); return; }
+                  new Thread(() -> {
+                      try {
+                          closeSocket();
+                          BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+                          if (a == null || !a.isEnabled()) throw new Exception("Bluetooth tertutup");
+                          try { a.cancelDiscovery(); } catch (Exception ignored) {}
+                          BluetoothDevice d = a.getRemoteDevice(addr);
+                          BluetoothSocket s;
+                          try {
+                              s = d.createRfcommSocketToServiceRecord(SPP);
+                              s.connect();
+                          } catch (Exception e1) {
+                              s = d.createInsecureRfcommSocketToServiceRecord(SPP);
+                              s.connect();
+                          }
+                          socket = s;
+                          call.resolve();
+                      } catch (Exception e) {
+                          closeSocket();
+                          call.reject("Gagal sambung printer: " + e.getMessage());
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void print(final PluginCall call) {
+                  final String data = call.getString("data");
+                  new Thread(() -> {
+                      try {
+                          if (socket == null || !socket.isConnected()) throw new Exception("Printer belum disambung");
+                          byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+                          OutputStream os = socket.getOutputStream();
+                          int chunk = 512;
+                          for (int i = 0; i < bytes.length; i += chunk) {
+                              os.write(bytes, i, Math.min(chunk, bytes.length - i));
+                              os.flush();
+                              Thread.sleep(20);
+                          }
+                          call.resolve();
+                      } catch (Exception e) {
+                          closeSocket();
+                          call.reject("Gagal cetak: " + e.getMessage());
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void disconnect(PluginCall call) {
+                  closeSocket();
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void openSettings(PluginCall call) {
+                  try {
+                      Intent i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      getContext().startActivity(i);
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              private void closeSocket() {
+                  try { if (socket != null) socket.close(); } catch (Exception ignored) {}
+                  socket = null;
+              }
+
+              @Override
+              protected void handleOnDestroy() {
+                  closeSocket();
+              }
+          }
+          EOF
+
+      - name: Kebenaran (fail + Bluetooth)
+        run: |
+          MF=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $MF
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />\n    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n</manifest>#' $MF
+          cat $MF
+
+      - name: Letak ikon app
+        run: |
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            mkdir -p $RES/mipmap-$d
+            convert "$APP/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+          done
+
+      - name: Kunci tandatangan (dari GitHub Secrets sahaja)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
+        run: |
+          G=android/app/build.gradle
+          if [ -n "$SIGNING_KEY" ] && [ -n "$SIGNING_PASS" ]; then
+            printf '%s' "$SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/semanis.keystore"
+            keytool -list -keystore "$RUNNER_TEMP/semanis.keystore" -storepass:env SIGNING_PASS -alias semanis > /dev/null || { echo "::error::SIGNING_KEY atau SIGNING_PASS tidak betul. Salin semula kedua-duanya."; exit 1; }
+            cat >> $G <<'EOF'
+
+          android {
+              signingConfigs {
+                  semanis {
+                      storeFile file(System.getenv("RUNNER_TEMP") + "/semanis.keystore")
+                      storePassword System.getenv("SIGNING_PASS")
+                      keyAlias "semanis"
+                      keyPassword System.getenv("SIGNING_PASS")
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.semanis } }
+          }
+          EOF
+            echo "MODE=release" >> $GITHUB_ENV
+          else
+            # Tiada kunci: bina versi UJIAN (ID lain, tak bercampur dengan app sebenar)
+            cat >> $G <<'EOF'
+
+          android { buildTypes { debug { applicationIdSuffix ".ujian" } } }
+          EOF
+            sed -i 's#<string name="app_name">[^<]*#<string name="app_name">Semanis Ujian#' android/app/src/main/res/values/strings.xml
+            echo "MODE=ujian" >> $GITHUB_ENV
+            echo "::warning::Secrets SIGNING_KEY dan SIGNING_PASS belum ada. Ini APK UJIAN sahaja."
+          fi
+
+      - name: Nombor versi (setiap build lebih baru)
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" $G
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
+          grep -E "versionCode|versionName" $G
+
+      - name: Bina APK
+        env:
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ "$MODE" = "release" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../Semanis.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../Semanis-Ujian.apk
+          fi
+
+      - name: Muat naik APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Semanis-APK-${{ env.MODE }}
+          path: Semanis*.apk
+
+      - name: Terbitkan Release
+        if: env.MODE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" Semanis.apk --title "Semanis 1.0.${{ github.run_number }}" --notes "APK Semanis untuk Android." --latest
