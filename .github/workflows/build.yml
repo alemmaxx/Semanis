@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  # ============ Semanis (POS kedai waffle) ============
+  # ============ Semanis (POS kedai Semanis) ============
   semanis:
     runs-on: ubuntu-24.04
     steps:
