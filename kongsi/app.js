@@ -1,8 +1,8 @@
 /* Dikongsi oleh Semanis Menu dan Semanis Banner: ciri telefon, kongsi fail, auto update.
-   Setiap app tetapkan window.APP = {nama, tag, fail, warna, gelap} sebelum fail ini. */
+   Setiap app tetapkan window.APP = {nama, tag, fail, warna, gelap} sebelum fail ini, dan muatkan update.js dahulu. */
 window.App=(()=>{
   const VER=0; // diisi masa bina APK sebenar; 0 = ujian
-  const REPO='alemmaxx/Semanis',A=window.APP,Cap=window.Capacitor,pc={};
+  const A=window.APP,Cap=window.Capacitor,pc={};
   const asli=()=>{try{return !!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform())}catch(e){return false}};
   function plug(n){if(n in pc)return pc[n];let p=null;if(asli()){p=(Cap.Plugins&&Cap.Plugins[n])||null;if(!p&&Cap.registerPlugin)try{p=Cap.registerPlugin(n)}catch(e){}}return pc[n]=p}
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -27,21 +27,8 @@ window.App=(()=>{
       const p=y.getImageData(0,0,m.width,m.height).data;let n=0;for(let q=3;q<p.length;q+=16)if(p[q]>127)n++;return n<p.length/16*.01?null:m;
     }catch(e){return null}
   }
-  // auto update: cari keluaran app ini sahaja, contohnya menu-v1.0.4
-  let last=0,sibuk=false;
-  async function semak(manual,mesej){
-    const say=m=>mesej?mesej(m):manual&&kotak(m,'',[['OK']]);
-    if(!VER){if(manual)say('Versi ujian, tiada auto update');return}
-    if(sibuk||(!manual&&(Date.now()-last<6*36e5||Date.now()<(+(localStorage.getItem(A.tag+'_nanti')||0))||!(A.lapang?A.lapang():true)||document.querySelector('.ap-d'))))return;
-    try{const q=await fetch('https://api.github.com/repos/'+REPO+'/releases?per_page=60',{cache:'no-store'});if(!q.ok)throw 0;
-      const re=new RegExp('^'+A.tag+'-v1\\.0\\.(\\d+)$'),v=(await q.json()).map(d=>({d,m:re.exec(d.tag_name||'')})).filter(o=>o.m&&!o.d.draft&&(o.d.assets||[]).some(a=>a.name===A.fail)).sort((a,b)=>b.m[1]-a.m[1])[0];last=Date.now();
-      if(!v||+v.m[1]<=VER){if(manual)say('App dah versi terkini');return}
-      if(!manual&&A.lapang&&!A.lapang()){last=0;return}
-      const url='https://github.com/'+REPO+'/releases/download/'+v.d.tag_name+'/'+A.fail;
-      kotak('Versi baru dah ada','1.0.'+VER+' → 1.0.'+v.m[1]+'. Data tak hilang.',[['Nanti',()=>{try{localStorage.setItem(A.tag+'_nanti',Date.now()+864e5)}catch(e){}}],['Update sekarang',async b=>{if(sibuk)return false;sibuk=true;const t=b.textContent;b.textContent='Muat turun...';try{await plug('Updater').install({url})}catch(e){window.open(url,'_blank')}finally{sibuk=false;b.textContent=t}},1]]);
-    }catch(e){if(manual)say('Tak dapat semak. Pastikan ada internet')}
-  }
-  if(asli()){setTimeout(semak,7000);setInterval(()=>semak(),9e5);
+  const semak=Kemaskini({tag:A.tag,fail:A.fail,ver:VER,lapang:()=>!document.querySelector('dialog[open]')&&!(A.lapang&&!A.lapang())});
+  if(asli()){
     const B=plug('StatusBar');if(B){try{B.setBackgroundColor({color:A.warna});B.setStyle({style:A.gelap?'DARK':'LIGHT'})}catch(e){}}
     const X=plug('App');X&&X.addListener&&X.addListener('backButton',()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){d.close();return}if(!(A.balik&&A.balik()))X.minimizeApp&&X.minimizeApp()})}
   const penuh=on=>{const p=plug('Skrin');if(p)p.penuh({on}).catch(()=>{});return !!p};

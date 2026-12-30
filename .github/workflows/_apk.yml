@@ -148,3 +148,13 @@ jobs:
           LAMA="${{ inputs.fail_lama }}"
           if [ -n "$LAMA" ]; then cp "$FAIL" "$LAMA"; fi
           gh release create "$FOLDER-v1.0.$NO" "$FAIL" ${LAMA:+"$LAMA"} --title "$NAMA 1.0.$NO" --notes "APK $NAMA untuk Android." --latest=false
+
+      # fail kecil yang app baca untuk tahu nombor versi terkini
+      - name: Catat versi terkini
+        if: env.MODE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$NO" > "$FOLDER.txt"
+          gh release create versi --title "Nombor versi" --notes "Dibaca oleh app untuk auto update. Jangan padam." --latest=false || true
+          gh release upload versi "$FOLDER.txt" --clobber
