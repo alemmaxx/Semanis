@@ -1,0 +1,21 @@
+name: Bina APK Kilang Banner
+
+on:
+  push:
+    branches: [main]
+    paths: ['banner/**', 'kongsi/**', '.github/workflows/banner.yml', '.github/workflows/_apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bina:
+    uses: ./.github/workflows/_apk.yml
+    secrets: inherit
+    with:
+      folder: banner
+      nama: Kilang Banner
+      id: com.semanis.banner
+      fail: Kilang-Banner.apk
+      skrin_hidup: 'false'

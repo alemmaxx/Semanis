@@ -1,0 +1,21 @@
+name: Bina APK Semanis Menu
+
+on:
+  push:
+    branches: [main]
+    paths: ['menu/**', 'kongsi/**', '.github/workflows/menu.yml', '.github/workflows/_apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bina:
+    uses: ./.github/workflows/_apk.yml
+    secrets: inherit
+    with:
+      folder: menu
+      nama: Semanis Menu
+      id: com.semanis.menu
+      fail: Semanis-Menu.apk
+      skrin_hidup: 'true'

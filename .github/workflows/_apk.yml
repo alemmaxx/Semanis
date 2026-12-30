@@ -1,0 +1,146 @@
+name: Bina satu app (dikongsi)
+
+# Dipanggil oleh menu.yml dan banner.yml
+on:
+  workflow_call:
+    inputs:
+      folder: {type: string, required: true}   # folder app, juga nama tag: menu -> menu-v1.0.N
+      nama: {type: string, required: true}     # nama di bawah ikon
+      id: {type: string, required: true}       # contoh com.semanis.menu
+      fail: {type: string, required: true}     # contoh Semanis-Menu.apk
+      skrin_hidup: {type: string, default: 'false'}
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      FOLDER: ${{ inputs.folder }}
+      NAMA: ${{ inputs.nama }}
+      ID: ${{ inputs.id }}
+      FAIL: ${{ inputs.fail }}
+      NO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Pasang ImageMagick (ikon)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+
+      - name: Sediakan projek Capacitor
+        run: |
+          mkdir www
+          cp -r "$FOLDER"/. www/
+          cp kongsi/app.js www/app.js
+          npm init -y > /dev/null
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/app@6 @capacitor/status-bar@6
+          cp node_modules/@capacitor/core/dist/capacitor.js www/
+          npx cap init "$NAMA" "$ID" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Bahagian Android
+        run: |
+          DIR=android/app/src/main/java/$(echo "$ID" | tr . /)
+          mkdir -p "$DIR"
+          for f in kongsi/android/*.java; do sed "s/__PKG__/$ID/g; s/__TAG__/$FOLDER/g" "$f" > "$DIR/$(basename "$f")"; done
+          MF=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $MF
+          sed -i 's#</application>#    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />\n    </application>#' $MF
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $MF
+          echo '<resources><bool name="skrin_sentiasa_hidup">${{ inputs.skrin_hidup }}</bool></resources>' > android/app/src/main/res/values/semanis.xml
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
+          cat >> android/app/build.gradle <<'EOF'
+
+          dependencies {
+              implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
+              implementation 'com.google.android.gms:play-services-base:18.5.0'
+          }
+          EOF
+          grep -q 'cache-path' android/app/src/main/res/xml/file_paths.xml
+          cat $MF
+
+      - name: Letak ikon app
+        run: |
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            mkdir -p $RES/mipmap-$d
+            convert "$FOLDER/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+          done
+
+      - name: Kunci tandatangan (dari GitHub Secrets sahaja)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
+        run: |
+          G=android/app/build.gradle
+          if [ -n "$SIGNING_KEY" ] && [ -n "$SIGNING_PASS" ]; then
+            printf '%s' "$SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/semanis.keystore"
+            keytool -list -keystore "$RUNNER_TEMP/semanis.keystore" -storepass:env SIGNING_PASS -alias semanis > /dev/null || { echo "::error::SIGNING_KEY atau SIGNING_PASS tidak betul. Salin semula kedua-duanya."; exit 1; }
+            cat >> $G <<'EOF'
+
+          android {
+              signingConfigs {
+                  semanis {
+                      storeFile file(System.getenv("RUNNER_TEMP") + "/semanis.keystore")
+                      storePassword System.getenv("SIGNING_PASS")
+                      keyAlias "semanis"
+                      keyPassword System.getenv("SIGNING_PASS")
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.semanis } }
+          }
+          EOF
+            W=android/app/src/main/assets/public/app.js
+            sed -i "s/const VER=0;/const VER=$NO;/" $W
+            grep -q "const VER=$NO;" $W
+            echo "MODE=release" >> $GITHUB_ENV
+          else
+            cat >> $G <<'EOF'
+
+          android { buildTypes { debug { applicationIdSuffix ".ujian" } } }
+          EOF
+            echo "MODE=ujian" >> $GITHUB_ENV
+            echo "::warning::Secrets SIGNING_KEY dan SIGNING_PASS belum ada. Ini APK UJIAN sahaja."
+          fi
+          sed -i -E "s/versionCode [0-9]+/versionCode $NO/; s/versionName \"[^\"]*\"/versionName \"1.0.$NO\"/" $G
+
+      - name: Bina APK
+        env:
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ "$MODE" = "release" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "../$FAIL"
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "../$FAIL"
+          fi
+
+      - name: Muat naik APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.folder }}-${{ env.MODE }}
+          path: ${{ inputs.fail }}
+
+      # --latest=false: pautan releases/latest kekal untuk Semanis POS
+      - name: Terbitkan Release
+        if: env.MODE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$FOLDER-v1.0.$NO" "$FAIL" --title "$NAMA 1.0.$NO" --notes "APK $NAMA untuk Android." --latest=false
