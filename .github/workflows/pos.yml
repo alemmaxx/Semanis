@@ -1,8 +1,9 @@
-name: Build Semanis APK
+name: Bina APK POS
 
 on:
   push:
     branches: [main]
+    paths: ['pos/**', '.github/workflows/pos.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,14 +30,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq imagemagick
 
-      - name: Cari fail app (index.html)
+      - name: Folder app
         run: |
-          # Sokong fail di root repo ATAU dalam subfolder (cth: Semanis/index.html)
-          if [ -f index.html ]; then APP=.; else APP=$(dirname "$(find . -name index.html -not -path './node_modules/*' -not -path './.git/*' | head -1)"); fi
-          if [ -z "$APP" ] || [ ! -f "$APP/index.html" ]; then echo "::error::index.html tidak dijumpai dalam repo. Muat naik index.html, icon-192.png & icon-512.png."; exit 1; fi
-          APP=$(cd "$APP" && pwd)
-          echo "APP=$APP" >> $GITHUB_ENV
-          echo "Folder app: $APP"; ls -la "$APP"
+          test -f pos/index.html
+          echo "APP=$GITHUB_WORKSPACE/pos" >> $GITHUB_ENV
 
       - name: Sediakan projek Capacitor
         run: |
@@ -366,20 +363,20 @@ jobs:
           chmod +x gradlew
           if [ "$MODE" = "release" ]; then
             ./gradlew assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk ../Semanis.apk
+            cp app/build/outputs/apk/release/app-release.apk ../Semanis-POS.apk
           else
             ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../Semanis-Ujian.apk
+            cp app/build/outputs/apk/debug/app-debug.apk ../Semanis-POS-Ujian.apk
           fi
 
       - name: Muat naik APK
         uses: actions/upload-artifact@v4
         with:
-          name: Semanis-APK-${{ env.MODE }}
+          name: Semanis-POS-${{ env.MODE }}
           path: Semanis*.apk
 
       - name: Terbitkan Release
         if: env.MODE == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0.${{ github.run_number }}" Semanis.apk --title "Semanis 1.0.${{ github.run_number }}" --notes "APK Semanis untuk Android." --latest
+        run: gh release create "pos-v1.0.${{ github.run_number }}" Semanis-POS.apk --title "Semanis POS 1.0.${{ github.run_number }}" --notes "APK Semanis untuk Android." --latest

@@ -1613,11 +1613,13 @@ async function cekUpdate(manual){
   if(!APP_VER){if(manual)toast(t('upTest'));return}
   if(!manual&&(Date.now()-upLast<6*3600e3||Date.now()<(+localStorage.getItem('semanis_up_nanti')||0)||!upFree()))return;
   try{
-    const q=await fetch('https://api.github.com/repos/'+UP_REPO+'/releases/latest',{cache:'no-store'});if(!q.ok)throw 0;
-    const d=await q.json(),m=/^v1\.0\.(\d+)$/.exec(d.tag_name||''),f=(d.assets||[]).find(a=>a.name==='Semanis.apk');upLast=Date.now();
-    if(!m||!f||+m[1]<=APP_VER){if(manual)toast('✅ '+t('upLatest'));return}
+    const q=await fetch('https://api.github.com/repos/'+UP_REPO+'/releases?per_page=60',{cache:'no-store'});if(!q.ok)throw 0;
+    // repo ini ada beberapa app; ambil keluaran POS sahaja (pos-v1.0.N)
+    const v=(await q.json()).map(d=>({d,m:/^pos-v1\.0\.(\d+)$/.exec(d.tag_name||'')})).filter(o=>o.m&&!o.d.draft&&(o.d.assets||[]).some(a=>a.name==='Semanis-POS.apk')).sort((a,b)=>b.m[1]-a.m[1])[0];upLast=Date.now();
+    if(!v||+v.m[1]<=APP_VER){if(manual)toast('✅ '+t('upLatest'));return}
+    const d=v.d,m=v.m;
     if(!manual&&!upFree()){upLast=0;return}
-    const url='https://github.com/'+UP_REPO+'/releases/download/'+d.tag_name+'/Semanis.apk';
+    const url='https://github.com/'+UP_REPO+'/releases/download/'+d.tag_name+'/Semanis-POS.apk';
     openModal(`<h3>🔄 ${t('upNew')}</h3><p class="muted-sm" style="margin:8px 0 16px">1.0.${APP_VER} → 1.0.${m[1]}<br>${t('upSafe')}</p><div class="btnrow" style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" onclick="localStorage.setItem('semanis_up_nanti',Date.now()+864e5);closeModal()">${t('upLater')}</button><button class="btn ok" style="flex:1.4" id="upGo" onclick="pasangUpdate('${url}')">${t('upNow')}</button></div>`);
   }catch(e){if(manual)toast('❌ '+t('upFail'))}
 }
