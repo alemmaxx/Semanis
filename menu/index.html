@@ -370,7 +370,7 @@ $('png').onclick=async()=>{
   const im=new Image(),n=(edit.nama||'menu').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').toLowerCase()||'menu';
   try{im.src=edit.img;await im.decode();const s=edit.img.startsWith('data:')?1:1200/Math.max(im.naturalWidth,im.naturalHeight,1),c=document.createElement('canvas');
     c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    const b=await new Promise(r=>c.toBlob(r,'image/png'));
+    const b=await(await fetch(c.toDataURL('image/png'))).blob();
     if(App.asli()){await App.kongsi([{n:n+'.png',b}]);return}
     if(!muatTurun){roti('Simpan PNG tak boleh digunakan di sini.');return}
     await muatTurun.save({filename:n+'.png',data:b});

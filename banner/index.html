@@ -368,12 +368,14 @@ APP.balik=()=>{if(document.body.classList.contains('isi')){tab(false);return tru
 
 // ---------- simpan fail ----------
 function pxl(j){const s=saiz(j);if(j.x)return[s[1],s[2]];const dpi=Math.max(s[1],s[2])>90?100:300;let a=s[1]/2.54*dpi,b=s[2]/2.54*dpi;const k=Math.min(1,Math.sqrt(16e6/(a*b)),8000/Math.max(a,b));return[Math.round(a*k),Math.round(b*k)]}
+// toBlob kadang-kadang tersangkut; kalau lambat, guna toDataURL
+const kanBlob=(c,t,q)=>new Promise((r,x)=>{let ok=false;const ke=b=>{if(!ok){ok=true;clearTimeout(m);r(b)}},m=setTimeout(async()=>{try{ke(await(await fetch(c.toDataURL(t,q))).blob())}catch(e){x(e)}},4000);c.toBlob(ke,t,q)});
 async function hasil(j,jenis){
   const s=saiz(j),bl=j.p&&!j.r&&S.ov[j.id]?.b?.3:0,c=document.createElement('canvas');let[w,h]=pxl(j);const pc=w/s[1];w+=Math.round(2*bl*pc);h+=Math.round(2*bl*pc);c.width=w;c.height=h;const x=c.getContext('2d');
   if(jenis!=='PNG'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
   // dengan 3 mm: rekaan memenuhi kawasan lebih, tepi luar dipotong
   lukis(x,w,h,j,gy(j));
-  const b=await new Promise(r=>c.toBlob(r,jenis==='PNG'?'image/png':'image/jpeg',.93));c.width=c.height=0;if(!b)throw Error('kanvas');
+  const b=await kanBlob(c,jenis==='PNG'?'image/png':'image/jpeg',.93);c.width=c.height=0;if(!b)throw Error('kanvas');
   return{b,w,h,tw:bl,cw:(j.x?s[1]/96*2.54:s[1])+2*bl,ch:(j.x?s[2]/96*2.54:s[2])+2*bl,n:`${(S.d.nama||'banner').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'banner'}-${j.id}-${s[0].toLowerCase().replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'')}`};
 }
 async function pdf(L){ // satu muka surat untuk setiap banner, ikut saiz sebenar
@@ -422,7 +424,7 @@ function buangLatar(src,kuat=35){
   let x0=w,y0=h,x1=0,y1=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i;let s=0,t=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const Y=j+a,X=i+b;if(Y<0||X<0||Y>=h||X>=w)continue;t++;s+=B[Y*w+X]}p[n*4+3]*=B[n]?0:Math.max(0,1-1.5*s/t);if(p[n*4+3]>40){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}}
   x.putImageData(D,0,0);if(x1<=x0||y1<=y0)return null;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return{c:o,p:q1/N};
 }
-const letak=async(o,P)=>{const h=Potong.hasil(P);if(!h)return false;o.pt=o.im=h;o.cb=await new Promise(q=>h.toBlob(q,'image/webp',.93));o.ed=Potong.simpan(P);return !P.gagal};
+const letak=async(o,P)=>{const h=Potong.hasil(P);if(!h)return false;o.pt=o.im=h;o.cb=await kanBlob(h,'image/webp',.93);o.ed=Potong.simpan(P);return !P.gagal};
 const proses=async o=>{if(o.vek)o.im=o.asal;else if(o.pt)o.im=o.pt;else return letak(o,await Potong.auto(keKanvas(o.asal,1800)));return true};
 function senaraiGambar(){
   $('gambar').innerHTML=foto.map((o,i)=>`<div class="gb"><div><canvas></canvas></div>${o.vek?'':`<button type="button" data-l="${i}">Kemas</button><button type="button" class="pg" data-p="${i}">PNG</button>`}<button type="button" data-x="${i}">Padam</button></div>`).join('');
@@ -431,7 +433,7 @@ function senaraiGambar(){
 }
 const simpanG=()=>dbSet('foto',foto.map(o=>({b:o.b||null,cb:o.cb||null,ed:o.ed||null,u:o.u||null,cut:o.cut})));
 $('gambar').onclick=async e=>{const a=e.target.closest('button');if(!a)return;
-  if(a.dataset.p){const c=foto[+a.dataset.p].im,b=await new Promise(r=>(c.toBlob?c:keKanvas(c,2600)).toBlob(r,'image/png'));if(b)await hantar('gambar-'+(+a.dataset.p+1)+'.png',b).catch(()=>roti('PNG tak dapat dikongsi.'));return}
+  if(a.dataset.p){const c=foto[+a.dataset.p].im,b=await(await fetch((c.toDataURL?c:keKanvas(c,2600)).toDataURL('image/png'))).blob();await hantar('gambar-'+(+a.dataset.p+1)+'.png',b).catch(()=>roti('PNG tak dapat dikongsi.'));return}
   if(a.dataset.x)foto.splice(+a.dataset.x,1);else{const o=foto[+a.dataset.l];let P=null;$('mg').textContent='Sedang buka...';try{P=o.ed?await Potong.dari(o.ed):await Potong.auto(keKanvas(o.asal,1800))}catch(e){}$('mg').textContent='';P=P&&await Potong.buka(P);if(!P||!foto.includes(o))return;await letak(o,P);$('mg').textContent='Gambar dah dikemaskan.'}simpanG();senaraiGambar();segar()};
 $('fg').onchange=async()=>{
   const L=[...$('fg').files];$('fg').value='';if(foto.length&&foto.every(o=>o.u))foto=[];let g=0;
