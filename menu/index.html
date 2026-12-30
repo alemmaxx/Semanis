@@ -146,7 +146,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coklat)}
 #pv{height:210px;border-radius:20px;display:grid;place-items:center;padding:10px;background:repeating-conic-gradient(#fff 0 25%,#EFE3C8 0 50%) 0 0/24px 24px;position:relative}
 #pv img{width:100%;height:190px;object-fit:contain}
 #pv.drop{outline:4px dashed #1F6F78}
-#fail,.fpos{position:absolute;opacity:0;width:1px;height:1px}
+#fail,.fpos{position:fixed;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none}
 #fail:focus-visible+label{outline:3px solid #1F6F78}
 label.b{margin:0;display:grid;place-items:center;cursor:pointer;font-size:16px}
 #msg{font-size:15px;margin:8px 0 0;color:#7A5232}
@@ -178,7 +178,7 @@ body.papar #bar,body.papar #panel{display:none}
       <select id="saat"><option value="5">Setiap 5 saat</option><option value="8">Setiap 8 saat</option><option value="12">Setiap 12 saat</option><option value="0">Tidak, leret sendiri</option></select>
       <label for="akhir">Senarai harga di skrin akhir</label>
       <select id="akhir"><option value="1">Papar</option><option value="">Jangan papar</option></select>
-      <div class="br" style="margin-top:22px"><input type="file" id="pos" class="fpos" accept=".json,application/json,text/plain,*/*"><label class="b l" for="pos">Ambil menu dari backup POS</label><button class="b l" id="kemas" type="button">Semak update</button><button class="b l" id="asal" type="button">Guna semula menu contoh</button></div>
+      <div class="br" style="margin-top:22px"><input type="file" id="pos" class="fpos" accept=".json,application/json,text/plain,*/*"><label class="b l" for="pos">Ambil menu dari backup POS</label><button class="b l" id="kemas" type="button">Semak update</button><button class="b m" id="buangc" type="button">Padam semua menu contoh</button><button class="b l" id="asal" type="button">Guna semula menu contoh</button></div>
       <p id="ver" style="text-align:center;font-size:14px;color:#7A5232;margin:14px 0 0"></p>
     </div>
     <div id="vf" hidden>
@@ -224,7 +224,7 @@ const contoh=()=>[
  {id:'g',nama:'Teh Ais',harga:3,ayat:'Teman waffle panas.',tag:'',w:6,susun:'tengah',img:'img/teh.svg'}];
 let S={items:contoh(),saat:8};
 const db=await new Promise(r=>{try{const q=indexedDB.open('semanis_menu',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
-if(db)try{const d=await new Promise((r,x)=>{const q=db.transaction('d').objectStore('d').get(KEY);q.onsuccess=()=>r(q.result);q.onerror=x});if(d&&Array.isArray(d.items)&&d.items.length)S=d}catch(e){}
+if(db)try{const d=await new Promise((r,x)=>{const q=db.transaction('d').objectStore('d').get(KEY);q.onsuccess=()=>r(q.result);q.onerror=x});if(d&&Array.isArray(d.items))S=d}catch(e){}
 navigator.storage?.persist?.().catch(()=>{});
 let kini=0,edit=null,sentuh=0,PG=null;
 const simpan=()=>{try{const x=db.transaction('d','readwrite');x.objectStore('d').put(JSON.parse(JSON.stringify(S)),KEY);x.onerror=x.onabort=()=>roti('Tak dapat simpan. Ruang telefon penuh?')}catch(e){roti('Tak dapat simpan.')}};
@@ -259,6 +259,7 @@ function lukis(){
   $('rail').innerHTML=L.length?L.map(slaid).join('')+(S.akhir===false?'':harga(L)):`<article class="s kanan" style="${vars({w:0})};--w:6"><div class="bulat"></div>${LOGO}<div class="kata"><h2>Tambah menu dulu</h2><p>Tekan Ubah menu untuk mula.</p></div></article>`;
   $('titik').innerHTML=[...$('rail').children].map(()=>'<i></i>').join('');
   $('kad').innerHTML=L.map((m,i)=>`<button type="button" data-i="${i}" style="${vars(m)}">${gbr(m)}<b>${esc(m.nama||'Menu baru')}</b><span>${m.status==='habis'?'Habis':hT(m)}</span>${cip(m.best)}</button>`).join('');
+  $('buangc').hidden=!contohL().length;
   $('senarai').innerHTML=S.items.map((m,i)=>`<li><button class="u" type="button" data-e="${esc(m.id)}"><span class="g" style="${vars(m)}">${gbr(m)}</span><span><b>${esc(m.nama||'Menu baru')}</b><small>${hT(m)}${m.status==='habis'?', habis':m.status==='sorok'?', tak dipapar':''}</small></span></button>${[-1,1].map(a=>`<button class="n" type="button" data-n="${a}" data-i="${i}" aria-label="${a<0?'Naikkan':'Turunkan'} ${esc(m.nama)}" ${S.items[i+a]?'':'disabled'}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#4A2410" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${a<0?'M3 10l5-5 5 5':'M3 6l5 5 5-5'}"/></svg></button>`).join('')}</li>`).join('');
   kini=Math.min(kini,$('rail').children.length-1);pergi(kini,true);tanda(true);
 }
@@ -302,6 +303,8 @@ $('ubah').onclick=()=>{grid(false);panel($('panel').hidden)};
 $('tutup').onclick=()=>panel(false);
 $('saat').value=S.saat;$('saat').onchange=()=>{S.saat=+$('saat').value;simpan()};
 $('akhir').value=S.akhir===false?'':'1';$('akhir').onchange=()=>{S.akhir=!!$('akhir').value;simpan();lukis()};
+// page tak boleh teranjak: hanya bahagian dalam yang skrol
+addEventListener('scroll',()=>{if(scrollY||scrollX)scrollTo(0,0)});
 $('ver').textContent=App.versi();$('kemas').onclick=()=>App.semak(true,roti);
 // menu dari fail backup POS: harga dan status ikut POS, gambar dan rekaan di sini kekal
 $('pos').onchange=async()=>{const f=$('pos').files[0];$('pos').value='';if(!f)return;
@@ -337,7 +340,10 @@ $('best').oninput=()=>{const c=$('best').value==='*';$('bt').hidden=!c;edit.best
 $('besta').oninput=()=>{edit.best=$('besta').value;kemas()};
 $('warna').onclick=e=>{const b=e.target.closest('button');if(b){edit.w=+b.dataset.w;kemas()}};
 $('balik').onclick=()=>{if(!edit.nama.trim()&&!edit.img){S.items=S.items.filter(m=>m!==edit);simpan()}borang(null)};
-$('buang').onclick=()=>{const m=edit,i=S.items.indexOf(m);S.items.splice(i,1);simpan();borang(null);roti('Menu dah dipadam.',()=>{S.items.splice(i,0,m);simpan();lukis()});setTimeout(()=>{if(!S.items.includes(m))dbG(m.id,null)},8000)};
+const contohL=()=>S.items.filter(m=>/^[a-g]$/.test(m.id));
+const padam=(L,t)=>App.kotak(t,'Tak boleh dikembalikan.',[['Batal'],['Padam',()=>{S.items=S.items.filter(m=>!L.includes(m));L.forEach(m=>dbG(m.id,null));kini=0;simpan();borang(null);roti('Dah dipadam.')},1,'padam']]);
+$('buang').onclick=()=>padam([edit],'Padam '+(edit.nama||'menu ini')+'?');
+$('buangc').onclick=()=>padam(contohL(),'Padam semua menu contoh?');
 
 // gambar
 $('fail').onchange=()=>muat($('fail').files[0]);
