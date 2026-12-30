@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<title>Kilang Banner</title>
+<title>Semanis Banner</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:'Anton';font-weight:400;font-display:swap;src:url(fonts/anton-400.woff2)}
@@ -56,8 +56,8 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 .gb{border:1.5px solid var(--grs);border-radius:12px;overflow:hidden;text-align:center}
 .gb div{height:88px;display:grid;place-items:center;background:repeating-conic-gradient(#fff 0 25%,#E3E4E0 0 50%) 0 0/16px 16px}
 .gb canvas{max-width:92%;max-height:80px}
-.gb button{width:100%;min-height:44px;background:none;font-size:13px;font-weight:600;line-height:1.15;border-top:1px solid var(--grs);padding:2px 4px}
-.gb button+button{color:var(--me)}
+.gb{padding-bottom:6px}.gb button{display:block;width:calc(100% - 12px);margin:6px 6px 0;min-height:44px;border-radius:9px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;padding:2px 4px}
+.gb button+button{background:none;color:var(--me);box-shadow:inset 0 0 0 2px var(--me)}
 #pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 #pal button{height:46px;border-radius:10px;overflow:hidden;display:flex;padding:0;border:2px solid var(--kad);box-shadow:0 0 0 1.5px var(--grs)}
 #pal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -68,7 +68,7 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 </style>
 <main>
 <section id="isi" aria-label="Maklumat banner">
-  <h1>Kilang banner</h1>
+  <h1>Semanis Banner</h1>
   <p>Isi sekali, semua banner berubah.</p>
   <h2>Maklumat</h2>
   <label for="nama">Nama kedai</label><input type="text" id="nama" maxlength="40">
@@ -82,7 +82,7 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
   <h2>Gambar</h2>
   <div id="gambar"></div>
   <input type="file" id="fg" class="fail" accept="image/*" multiple><label class="b" for="fg">Tambah gambar</label>
-  <p id="mg" role="status" style="margin:8px 0 0;font-size:14px;color:var(--dim)">Sampai 3 gambar. Latar dibuang sendiri.</p>
+  <p id="mg" role="status" style="margin:8px 0 0;font-size:14px;color:var(--dim)">Sampai 3 gambar. Latar dibuang dan dikemaskan sendiri.</p>
   <h2>Logo</h2>
   <div id="logo" style="display:flex;gap:10px;align-items:center;margin-top:8px"><canvas width="1" height="1" style="max-width:90px;max-height:70px"></canvas><input type="file" id="fl" class="fail" accept="image/*"><label class="b l" for="fl">Tukar logo</label><button class="b l" id="xl" type="button">Buang</button></div>
   <h2>Warna</h2>
@@ -135,9 +135,10 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
  main{display:block;overflow:hidden}#isi,#kedai{height:100%;padding-inline:16px;border:0}
  #tapis{margin-inline:-16px;padding-inline:16px}
  body:not(.isi) #isi,body.isi #kedai{display:none}
- #tab{flex:none;display:grid;grid-template-columns:1fr 1fr;background:var(--kad);padding:8px 16px;gap:8px;border-bottom:1px solid var(--grs)}
- #tab button{min-height:44px;border-radius:10px;font-weight:700;background:none}
- #tab button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ #tab{flex:none;display:grid;grid-template-columns:1fr 1fr;background:var(--kad);padding:10px 16px;gap:10px;border-bottom:1px solid var(--grs)}
+ #tab button{min-height:54px;border-radius:12px;font-weight:700;font-size:16px;background:var(--kad);color:var(--ink);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;gap:9px;padding:4px 8px}
+ #tab i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--kad);display:grid;place-items:center;font-size:14px;flex:none}
+ #tab button[aria-pressed=true]{background:var(--me);border-color:var(--me);color:#fff}#tab button[aria-pressed=true] i{background:#fff;color:var(--me)}
  #bar{padding:9px 16px;gap:8px}#bar b{font-size:14px;line-height:1.15}#bar .b{padding-inline:13px}#semua{display:none}
  .k{flex-basis:calc(var(--ar) * 175px)}#rak{gap:18px 14px}
  #lihat{width:100vw;height:100%;border-radius:0}
@@ -149,7 +150,7 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
   <div id="rak"></div>
 </section>
 </main>
-<div id="bar"><b id="kira"></b><button class="b l" id="semua" type="button">Pilih semua</button><select id="fmt" aria-label="Jenis fail"><option>PDF</option><option>PNG</option><option>JPEG</option></select><button class="b m" id="simpan" type="button">Simpan</button></div>
+<div id="bar"><b id="kira"></b><button class="b l" id="semua" type="button">Pilih semua</button><select id="fmt" aria-label="Jenis fail"><option>PDF</option><option>PNG</option><option>JPEG</option></select><button class="b m" id="simpan" type="button">Kongsi</button></div>
 <dialog id="lihat" aria-labelledby="ln"><form method="dialog">
   <div class="a"><h3 id="ln"></h3><button class="b l" value="x">Tutup</button></div>
   <div id="pentas"><canvas></canvas></div>
@@ -159,9 +160,11 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 </form></dialog>
 <div id="roti" role="status" hidden></div>
 
-<script>window.APP={nama:'Kilang Banner',tag:'banner',fail:'Kilang-Banner.apk',folder:'Kilang Banner',warna:'#FFFFFF',gelap:false}</script>
+<script>window.APP={nama:'Semanis Banner',tag:'banner',fail:'Semanis-Banner.apk',warna:'#FFFFFF',gelap:false}</script>
 <script src="capacitor.js"></script>
 <script src="app.js"></script>
+<script src="galeri.js"></script>
+<script src="potong.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='kilang_banner_v1',PI=Math.PI;
@@ -342,7 +345,7 @@ $('rak').onclick=e=>{const k=e.target.closest('.k');if(k&&e.target.closest('.p')
 $('rak').onchange=e=>{const id=e.target.closest('.k').dataset.j;S.pilih=S.pilih.filter(v=>v!==id);if(e.target.checked)S.pilih.push(id);ubah()};
 $('semua').onclick=()=>{const a=papar().map(j=>j.id),p=a.every(i=>S.pilih.includes(i));S.pilih=S.pilih.filter(i=>!a.includes(i));if(!p)S.pilih.push(...a);ubah()};
 const tab=b=>{document.body.classList.toggle('isi',b);const[t1,t2]=$('tab').children;t1.setAttribute('aria-pressed',b);t2.setAttribute('aria-pressed',!b);if(!b)segar()};
-document.querySelector('main').insertAdjacentHTML('beforebegin','<div id="tab"><button type="button">Isi maklumat</button><button type="button">Pilih banner</button></div>');
+document.querySelector('main').insertAdjacentHTML('beforebegin','<div id="tab"><button type="button"><i>1</i>Isi maklumat</button><button type="button"><i>2</i>Pilih banner</button></div>');
 $('tab').onclick=e=>{const b=e.target.closest('button');if(b)tab(b===$('tab').firstElementChild)};
 let lw=0;const ro=new ResizeObserver(()=>{if(Math.abs(innerWidth-lw)>8){lw=innerWidth;segar()}});ro.observe(document.body);
 let rt;const roti=m=>{const r=$('roti');(buka?$('lihat'):document.body).append(r);r.textContent=m;r.hidden=false;clearTimeout(rt);rt=setTimeout(()=>r.hidden=true,4500)};
@@ -387,7 +390,7 @@ async function zip(L){const E=new TextEncoder(),A=[],C=[];let n=0;for(const f of
   const cs=C.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,L.length,true);e.setUint16(10,L.length,true);e.setUint32(12,cs,true);e.setUint32(16,n,true);return new Blob([...A,...C,e.buffer],{type:'application/zip'})}
 let dl=null;const dlp=window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>null);
 async function hantar(filename,data){
-  if(App.asli()){await App.simpan([{n:filename,b:data}]);return}
+  if(App.asli()){await App.kongsi([{n:filename,b:data}]);return}
   if(window.claude?.use){if(!dl)await Promise.race([dlp,new Promise(r=>setTimeout(r,4000))]);if(!dl){roti('Simpan fail tak disokong di sini. Buka dengan akaun pemilik.');return}
     try{await dl.save({filename,data});roti('Dah disimpan: '+filename)}catch(e){roti(e?.code==='declined'?'Tak jadi simpan.':e?.code==='rate_limited'?'Tunggu sekejap, kemudian cuba lagi.':'Fail tak dapat disimpan di sini. Cuba di browser atau laptop.')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);roti('Dah disimpan: '+filename);
@@ -397,7 +400,7 @@ async function eksport(L,f,b){
   if(sibuk||!L.length)return;sibuk=true;const t=b.textContent,H=[],ex=f==='PDF'?'.pdf':f==='PNG'?'.png':'.jpg';
   try{for(let i=0;i<L.length;i++){b.textContent=L.length>1?`${i+1} / ${L.length}`:'Tunggu...';await new Promise(r=>setTimeout(r,30));H.push(await hasil(L[i],f))}
     const nm=(H[0].n.split('-'+L[0].id)[0]||'banner')+'-banner';
-    if(f==='PDF')await hantar(H.length>1?nm+'.pdf':H[0].n+'.pdf',await pdf(H));else if(H.length===1)await hantar(H[0].n+ex,H[0].b);else{for(const h of H)h.n+=ex;if(App.asli())await App.simpan(H);else await hantar(nm+'.zip',await zip(H))}
+    if(f==='PDF')await hantar(H.length>1?nm+'.pdf':H[0].n+'.pdf',await pdf(H));else if(H.length===1)await hantar(H[0].n+ex,H[0].b);else{for(const h of H)h.n+=ex;if(App.asli())await App.kongsi(H);else await hantar(nm+'.zip',await zip(H))}
   }catch(e){roti('Tak dapat buat fail. Cuba pilih banner lebih sikit.')}b.textContent=t;sibuk=false;
 }
 $('simpan').onclick=()=>eksport(J.filter(j=>S.pilih.includes(j.id)),$('fmt').value,$('simpan'));
@@ -417,19 +420,20 @@ function buangLatar(src,kuat=35){
   let x0=w,y0=h,x1=0,y1=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=j*w+i;let s=0,t=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const Y=j+a,X=i+b;if(Y<0||X<0||Y>=h||X>=w)continue;t++;s+=B[Y*w+X]}p[n*4+3]*=B[n]?0:Math.max(0,1-1.5*s/t);if(p[n*4+3]>40){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}}
   x.putImageData(D,0,0);if(x1<=x0||y1<=y0)return null;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return{c:o,p:q1/N};
 }
-const proses=async o=>{if(o.vek){o.im=o.asal;return}if(o.cut){if(!o.pt){const m=await App.latar(keKanvas(o.asal,1800)),r=m?{c:m,p:.5}:buangLatar(keKanvas(o.asal,1800));if(r&&r.p>.02&&r.p<.96){o.pt=r.c;o.cb=await new Promise(q=>r.c.toBlob(q,'image/webp',.93))}}if(o.pt)o.im=o.pt;else{o.cut=false;o.im=o.asal;return false}}else o.im=o.asal;return true};
+const letak=async(o,P)=>{const h=Potong.hasil(P);if(!h)return false;o.pt=o.im=h;o.cb=await new Promise(q=>h.toBlob(q,'image/webp',.93));o.ed=Potong.simpan(P);return !P.gagal};
+const proses=async o=>{if(o.vek)o.im=o.asal;else if(o.pt)o.im=o.pt;else return letak(o,await Potong.auto(keKanvas(o.asal,1800)));return true};
 function senaraiGambar(){
-  $('gambar').innerHTML=foto.map((o,i)=>`<div class="gb"><div><canvas></canvas></div>${o.vek?'':`<button type="button" data-l="${i}">${o.cut?'Guna latar':'Buang latar'}</button>`}<button type="button" data-x="${i}">Padam</button></div>`).join('');
+  $('gambar').innerHTML=foto.map((o,i)=>`<div class="gb"><div><canvas></canvas></div>${o.vek?'':`<button type="button" data-l="${i}">Kemas</button>`}<button type="button" data-x="${i}">Padam</button></div>`).join('');
   [...$('gambar').querySelectorAll('canvas')].forEach((c,i)=>{const[w,h]=saizImg(foto[i].im),k=200/Math.max(w,h);c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(foto[i].im,0,0,c.width,c.height)});
   const c=$('logo').firstElementChild;c.hidden=$('xl').hidden=!logo;if(logo){const[w,h]=saizImg(logo),k=180/Math.max(w,h);c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(logo,0,0,c.width,c.height)}
 }
-const simpanG=()=>dbSet('foto',foto.map(o=>({b:o.b||null,cb:o.cb||null,u:o.u||null,cut:o.cut})));
-$('gambar').onclick=async e=>{const a=e.target.closest('button');if(!a)return;if(a.dataset.x)foto.splice(+a.dataset.x,1);else{const o=foto[+a.dataset.l];o.cut=!o.cut;if(o.cut&&!o.pt)$('mg').textContent='Sedang buang latar...';const k=await proses(o);if(o.cut)$('mg').textContent='Siap. Latar dah dibuang.';if(!k)$('mg').textContent='Latar gambar ni susah dibuang. Cuba gambar dengan latar kosong.'}simpanG();senaraiGambar();segar()};
+const simpanG=()=>dbSet('foto',foto.map(o=>({b:o.b||null,cb:o.cb||null,ed:o.ed||null,u:o.u||null,cut:o.cut})));
+$('gambar').onclick=async e=>{const a=e.target.closest('button');if(!a)return;if(a.dataset.x)foto.splice(+a.dataset.x,1);else{const o=foto[+a.dataset.l];let P=null;$('mg').textContent='Sedang buka...';try{P=o.ed?await Potong.dari(o.ed):await Potong.auto(keKanvas(o.asal,1800))}catch(e){}$('mg').textContent='';P=P&&await Potong.buka(P);if(!P||!foto.includes(o))return;await letak(o,P);$('mg').textContent='Gambar dah dikemaskan.'}simpanG();senaraiGambar();segar()};
 $('fg').onchange=async()=>{
   const L=[...$('fg').files];$('fg').value='';if(foto.length&&foto.every(o=>o.u))foto=[];let g=0;
   for(const f of L){if(foto.length>=3){$('mg').textContent='Had 3 gambar. Padam satu untuk tambah.';break}
     $('mg').textContent='Sedang proses gambar...';await new Promise(r=>setTimeout(r,20));
-    try{const i=await keImg(f),c=keKanvas(i,2600),b=await new Promise(r=>c.toBlob(r,'image/webp',.93)),o={b,asal:c,cut:true};const ok=await proses(o);foto.push(o);$('mg').textContent=ok?'Siap. Latar dah dibuang.':'Latar tak dapat dibuang, jadi gambar penuh digunakan.'}catch(e){g++}}
+    try{const i=await keImg(f),c=keKanvas(i,2600),b=await new Promise(r=>c.toBlob(r,'image/webp',.93)),o={b,asal:c,cut:true};const ok=await proses(o);foto.push(o);$('mg').textContent=ok?'Siap. Tekan Kemas kalau nak betulkan.':'Latar susah dibuang. Tekan Kemas untuk lukis garis sendiri.'}catch(e){g++}}
   if(g)$('mg').textContent='Ada gambar yang tak dapat dibuka. Cuba JPG atau PNG.';simpanG();senaraiGambar();segar();
 };
 $('fl').onchange=async()=>{const f=$('fl').files[0];$('fl').value='';if(!f)return;try{const c=keKanvas(await keImg(f),2000),r=buangLatar(c,20);const lg=r&&r.p>.02&&r.p<.96?r.c:c;setLogo(lg);const b=await new Promise(r=>lg.toBlob(r,'image/png'));dbSet('logo',b);senaraiGambar();segar()}catch(e){roti('Logo tak dapat dibuka. Cuba JPG atau PNG.')}};
@@ -448,7 +452,7 @@ async function mula(){
   if(!Array.isArray(S.pilih))S.pilih=[];if(!R[S.gaya])S.gaya='bulat';rak();tab(false);
   const T=Object.values(R).flatMap(g=>[g.f,g.k]);const fnt=Promise.all([...T.map(f=>document.fonts.load(`${f[1]} 40px ${f[0]}`).catch(()=>{})),...['"Baloo 2"','Fredoka','Poppins','Archivo'].map(f=>document.fonts.load(`600 40px ${f}`).catch(()=>{})),...['"Baloo 2"','Archivo','Poppins'].map(f=>document.fonts.load(`700 40px ${f}`).catch(()=>{})),document.fonts.load('800 40px "Playfair Display"').catch(()=>{})]);
   const g=await dbGet('foto')||['img/coklat.svg','img/aiskrim.svg','img/kopi.svg'].map(u=>({u,cut:true}));
-  for(const o of g){if(o.u){const i=await dariFail(o.u);if(i)foto.push({u:o.u,asal:i,im:i,cut:true,vek:true})}else if(o.b)try{const n={b:o.b,asal:keKanvas(await keImg(o.b),2600),cut:o.cut,cb:o.cb};if(o.cb)n.pt=keKanvas(await keImg(o.cb),2600);await proses(n);foto.push(n)}catch(e){}}
+  for(const o of g){if(o.u){const i=await dariFail(o.u);if(i)foto.push({u:o.u,asal:i,im:i,cut:true,vek:true})}else if(o.b)try{const n={b:o.b,asal:keKanvas(await keImg(o.b),2600),cut:o.cut,cb:o.cb,ed:o.ed};if(o.cb)n.pt=keKanvas(await keImg(o.cb),2600);await proses(n);foto.push(n)}catch(e){}}
   const l=await dbGet('logo');if(l&&l!=='tiada')setLogo(await keImg(l).catch(()=>null));else if(!l)setLogo(await dariFail('img/logo.svg'));
   senaraiGambar();segar();fnt.then(segar);
 }

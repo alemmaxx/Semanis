@@ -1,4 +1,4 @@
-name: Bina APK Kilang Banner
+name: Bina APK Semanis Banner
 
 on:
   push:
@@ -15,7 +15,8 @@ jobs:
     secrets: inherit
     with:
       folder: banner
-      nama: Kilang Banner
+      nama: Semanis Banner
       id: com.semanis.banner
-      fail: Kilang-Banner.apk
+      fail: Semanis-Banner.apk
+      fail_lama: Kilang-Banner.apk
       skrin_hidup: 'false'

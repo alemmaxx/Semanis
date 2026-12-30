@@ -1,5 +1,5 @@
-/* Dikongsi oleh Semanis Menu dan Kilang Banner: ciri telefon, simpan fail, auto update.
-   Setiap app tetapkan window.APP = {nama, tag, fail, folder, warna, gelap} sebelum fail ini. */
+/* Dikongsi oleh Semanis Menu dan Semanis Banner: ciri telefon, kongsi fail, auto update.
+   Setiap app tetapkan window.APP = {nama, tag, fail, warna, gelap} sebelum fail ini. */
 window.App=(()=>{
   const VER=0; // diisi masa bina APK sebenar; 0 = ujian
   const REPO='alemmaxx/Semanis',A=window.APP,Cap=window.Capacitor,pc={};
@@ -10,24 +10,21 @@ window.App=(()=>{
   // kotak mesej: butang = [[teks, fungsi, utama]]
   function kotak(tajuk,ayat,butang){const d=el('dialog','ap-d');d.append(el('h4','',tajuk));if(ayat)d.append(el('p','',ayat));const r=el('div');for(const[t,f,u]of butang){const b=el('button',u?'u':'',t);b.type='button';b.onclick=async()=>{if(f&&await f(b)===false)return;d.close()};r.append(b)}d.append(r);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();return d}
   const b64=b=>new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=x;f.readAsDataURL(b)});
-  // simpan ke Documents/<folder>; fail besar ditulis berperingkat
-  async function simpan(L){
-    const FS=plug('Filesystem');if(!FS)throw Error('tiada');const U=[];
-    for(const f of L){let ok=false;for(const dir of['DOCUMENTS','CACHE']){const path=(dir==='CACHE'?'':A.folder+'/')+f.n;
-        try{const K=1572864;for(let i=0;i===0||i<f.b.size;i+=K){const data=await b64(f.b.slice(i,i+K));if(i===0)await FS.writeFile({path,data,directory:dir,recursive:true});else await FS.appendFile({path,data,directory:dir})}
-          U.push({uri:(await FS.getUri({path,directory:dir})).uri,dir});ok=true;break}catch(e){}}
-      if(!ok)throw Error('simpan')}
-    const doc=U.every(u=>u.dir==='DOCUMENTS'),S=plug('Share');
-    kotak(doc?'Dah disimpan':'Fail dah siap',(doc?'Dalam folder Documents/'+A.folder+': ':'Tekan Kongsi untuk simpan atau hantar: ')+(L.length>3?L.length+' fail':L.map(f=>f.n).join(', ')),[['Tutup'],['Kongsi',async()=>{try{await S.share({files:U.map(u=>u.uri),dialogTitle:A.nama})}catch(e){}return false},1]]);
+  // kongsi terus (WhatsApp dan lain-lain); fail sementara sahaja, tiada folder
+  async function kongsi(L){
+    const FS=plug('Filesystem'),S=plug('Share');if(!FS||!S)throw Error('tiada');const U=[],K=1572864;
+    try{await FS.rmdir({path:'kongsi',directory:'CACHE',recursive:true})}catch(e){}
+    for(const f of L){const path='kongsi/'+f.n;for(let i=0;i===0||i<f.b.size;i+=K){const data=await b64(f.b.slice(i,i+K));if(i===0)await FS.writeFile({path,data,directory:'CACHE',recursive:true});else await FS.appendFile({path,data,directory:'CACHE'})}
+      U.push((await FS.getUri({path,directory:'CACHE'})).uri)}
+    S.share({files:U,dialogTitle:'Kongsi'}).catch(()=>{});
   }
-  // buang latar guna Google ML Kit dalam telefon; pulangkan kanvas, atau null kalau tak boleh
-  async function latar(c){
+  // cari objek guna Google ML Kit dalam telefon; pulangkan topeng sama saiz, atau null kalau tak boleh
+  async function topeng(c){
     const P=plug('Latar');if(!P)return null;
-    try{const k=Math.min(1,1600/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(c.width*k));t.height=Math.max(1,Math.round(c.height*k));const x=t.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,t.width,t.height);x.drawImage(c,0,0,t.width,t.height);
+    try{const k=Math.min(1,1600/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(c.width*k));t.height=Math.max(1,Math.round(c.height*k));const x=t.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,t.width,t.height);x.drawImage(c,0,0,t.width,t.height);
       const r=await Promise.race([P.buang({data:t.toDataURL('image/jpeg',.95).split(',')[1]}),new Promise((_,x)=>setTimeout(x,20000))]);
-      const i=new Image();i.src='data:image/png;base64,'+r.data;await i.decode();x.clearRect(0,0,t.width,t.height);x.drawImage(i,0,0,t.width,t.height);
-      const p=x.getImageData(0,0,t.width,t.height).data;let x0=t.width,y0=t.height,x1=0,y1=0,n=0;for(let j=0;j<t.height;j++)for(let q=0;q<t.width;q++)if(p[(j*t.width+q)*4+3]>40){n++;if(q<x0)x0=q;if(q>x1)x1=q;if(j<y0)y0=j;if(j>y1)y1=j}
-      if(n<t.width*t.height*.01)return null;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d',{willReadFrequently:true}).drawImage(t,-x0,-y0);return o;
+      const i=new Image();i.src='data:image/png;base64,'+r.data;await i.decode();const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const y=m.getContext('2d',{willReadFrequently:true});y.drawImage(i,0,0,m.width,m.height);
+      const p=y.getImageData(0,0,m.width,m.height).data;let n=0;for(let q=3;q<p.length;q+=16)if(p[q]>127)n++;return n<p.length/16*.01?null:m;
     }catch(e){return null}
   }
   // auto update: cari keluaran app ini sahaja, contohnya menu-v1.0.4
@@ -48,5 +45,5 @@ window.App=(()=>{
     const B=plug('StatusBar');if(B){try{B.setBackgroundColor({color:A.warna});B.setStyle({style:A.gelap?'DARK':'LIGHT'})}catch(e){}}
     const X=plug('App');X&&X.addListener&&X.addListener('backButton',()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){d.close();return}if(!(A.balik&&A.balik()))X.minimizeApp&&X.minimizeApp()})}
   const penuh=on=>{const p=plug('Skrin');if(p)p.penuh({on}).catch(()=>{});return !!p};
-  return{asli,plug,simpan,latar,semak,penuh,kotak,versi:()=>A.nama+' · '+(VER?'v1.0.'+VER:'ujian')};
+  return{asli,plug,kongsi,topeng,semak,penuh,kotak,versi:()=>A.nama+' · '+(VER?'v1.0.'+VER:'ujian')};
 })();

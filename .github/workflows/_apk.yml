@@ -9,6 +9,7 @@ on:
       id: {type: string, required: true}       # contoh com.semanis.menu
       fail: {type: string, required: true}     # contoh Semanis-Menu.apk
       skrin_hidup: {type: string, default: 'false'}
+      fail_lama: {type: string, default: ''}   # nama fail lama, supaya app versi lama masih boleh update
 
 permissions:
   contents: write
@@ -41,7 +42,7 @@ jobs:
         run: |
           mkdir www
           cp -r "$FOLDER"/. www/
-          cp kongsi/app.js www/app.js
+          cp kongsi/*.js www/
           npm init -y > /dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/app@6 @capacitor/status-bar@6
           cp node_modules/@capacitor/core/dist/capacitor.js www/
@@ -57,7 +58,7 @@ jobs:
           MF=android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $MF
           sed -i 's#</application>#    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />\n    </application>#' $MF
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $MF
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $MF
           echo '<resources><bool name="skrin_sentiasa_hidup">${{ inputs.skrin_hidup }}</bool></resources>' > android/app/src/main/res/values/semanis.xml
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
           cat >> android/app/build.gradle <<'EOF'
@@ -143,4 +144,7 @@ jobs:
         if: env.MODE == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$FOLDER-v1.0.$NO" "$FAIL" --title "$NAMA 1.0.$NO" --notes "APK $NAMA untuk Android." --latest=false
+        run: |
+          LAMA="${{ inputs.fail_lama }}"
+          if [ -n "$LAMA" ]; then cp "$FAIL" "$LAMA"; fi
+          gh release create "$FOLDER-v1.0.$NO" "$FAIL" ${LAMA:+"$LAMA"} --title "$NAMA 1.0.$NO" --notes "APK $NAMA untuk Android." --latest=false

@@ -4,8 +4,8 @@ Satu repo untuk semua app Semanis. Setiap app ada folder dan APK sendiri.
 
 - `pos`: Semanis POS
 - `menu`: Semanis Menu, papan iklan dan senarai harga untuk tablet atau telefon
-- `banner`: Kilang Banner, buat banner siap cetak (PDF, PNG, JPEG)
-- `kongsi`: kod yang dikongsi oleh `menu` dan `banner`
+- `banner`: Semanis Banner, buat banner siap cetak (PDF, PNG, JPEG)
+- `kongsi`: kod yang dikongsi (pemilih gambar, potong gambar, auto update)
 
 ## Semanis POS
 
@@ -13,7 +13,7 @@ App kaunter untuk kedai Semanis: ambil order, bayaran, resit dan laporan jualan.
 
 ## Pasang app
 
-APK terkini ada di **Releases**: `Semanis-POS.apk`, `Semanis-Menu.apk`, `Kilang-Banner.apk`.
+APK terkini ada di **Releases**: `Semanis-POS.apk`, `Semanis-Menu.apk`, `Semanis-Banner.apk`.
 
 Kata laluan asal POS: `semanis2026`. Tukar di **Tetapan > Keselamatan & Data**.
 
