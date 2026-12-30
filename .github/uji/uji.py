@@ -21,19 +21,19 @@ def tekan(p,had=30):
     return q
 atas=lambda:re.findall(r'(?:mResumedActivity|topResumedActivity|ResumedActivity)[:=].*',adb('shell','dumpsys','activity','activities'))[:1]
 def ver(p):return re.findall(r'versionName=\S+',adb('shell','dumpsys','package',p))[:1]
-def update(pkg,apk,izin):
-    print('=====',pkg,'izin' if izin else 'tanpa izin');adb('uninstall',pkg);print(adb('install',apk).strip(),ver(pkg))
-    adb('shell','appops','set',pkg,'REQUEST_INSTALL_PACKAGES','allow' if izin else 'default');adb('logcat','-c')
-    adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');time.sleep(14);gambar('mula');tekan('Update sekarang',40)
-    for i in range(6):time.sleep(4);print(i,atas())
-    gambar('lepas');print([a for a,_,_ in nod() if a][:14])
-    if izin:
-        tekan('^(Update|Install)$',10);time.sleep(12);gambar('siap');print('versi kini',ver(pkg))
-    L=[l for l in adb('logcat','-d').splitlines() if re.search(r'Capacitor|AndroidRuntime|chromium|ActivityTaskManager: START|FileProvider|PackageInstaller|Background',l)];print('\n'.join(l[:260] for l in L[-30:]))
-if 'galeri' in sys.argv:
-    pkg='com.semanis.menu';adb('uninstall',pkg);adb('install','menu-baru.apk')
-    for i in range(3):adb('push',f'g{i}.jpg',f'/sdcard/{["DCIM/Camera","Pictures/Screenshots","Download"][i]}/g{i}.jpg');adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d',f'file:///sdcard/{["DCIM/Camera","Pictures/Screenshots","Download"][i]}/g{i}.jpg')
-    adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');time.sleep(8);tekan('Ubah menu');time.sleep(1);tekan('Waffle Coklat RM');time.sleep(1);tekan('Pilih gambar');time.sleep(3);gambar('izin');tekan('Allow all|^Allow$|Always allow',10);time.sleep(4);gambar('galeri')
-    tekan('Tukar album|Terkini',8);time.sleep(3);gambar('album');print([a for a,_,_ in nod() if a][:20]);tekan('Screenshot',8);time.sleep(3);gambar('isi');tekan('^Gambar$',8);time.sleep(25);gambar('potong');tekan('Kongsi PNG',8);time.sleep(5);gambar('kongsi');print(atas())
-else:
-    for a in(('com.semanis.menu','menu-lama.apk',True),('com.semanis.menu','menu-lama.apk',False),('com.semanis.pos','pos-lama.apk',True)):update(*a)
+
+def mula(pkg,apk,izin):
+    print('=====',pkg,izin,flush=True);adb('uninstall',pkg);print(adb('install',apk).strip()[-8:],ver(pkg));adb('shell','appops','set',pkg,'REQUEST_INSTALL_PACKAGES','allow' if izin else 'default');buka(pkg)
+def buka(pkg):adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');time.sleep(5)
+def teks():return [a for a,_,_ in nod() if a][-12:]
+def habis(pkg):
+    q=tekan('^(Update|Install)$',60);gambar('pemasang');print(atas());time.sleep(14);print('>>> VERSI KINI',pkg,ver(pkg),flush=True);tekan('^Done$',6);adb('shell','input','keyevent','3')
+adb('shell','settings','put','global','window_animation_scale','0')
+P,M='com.semanis.pos','com.semanis.menu'
+mula(P,'pos.apk',True);gambar('pos-popup');tekan('Update sekarang',40);habis(P)
+mula(M,'menu.apk',True);cari('Update sekarang',40);adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');time.sleep(3);tekan('Update sekarang');cari('terputus',90);gambar('terputus');print('putus:',teks(),atas())
+adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');time.sleep(12);tekan('Cuba lagi');habis(M)
+mula(M,'menu.apk',False);tekan('Update sekarang',40);cari('Buka tetapan',15);gambar('izin');tekan('Buka tetapan');time.sleep(4);gambar('tetapan');print(atas(),teks());tekan('Allow from this source',10);time.sleep(3);adb('shell','input','keyevent','4');time.sleep(4);print(atas())
+if 'semanis' not in str(atas()):buka(M)
+gambar('balik');print(teks());habis(M)
+print('AKHIR')

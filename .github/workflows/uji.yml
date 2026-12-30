@@ -16,11 +16,8 @@ jobs:
       - name: Fail ujian
         run: |
           B=https://github.com/alemmaxx/Semanis/releases/download
-          curl -sfL -o menu-lama.apk $B/menu-v1.0.1/Semanis-Menu.apk
-          curl -sfL -o menu-baru.apk $B/menu-v1.0.2/Semanis-Menu.apk
-          curl -sfL -o pos-lama.apk $B/pos-v1.0.3/Semanis-POS.apk
-          sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick >/dev/null
-          for i in 0 1 2; do convert -size 900x900 xc:'#d8d2c4' -fill "hsl($((i*110)),70%,40%)" -draw 'circle 450,450 450,150' g$i.jpg; done
+          curl -sfL -o menu.apk $B/menu-v1.0.3/Semanis-Menu.apk
+          curl -sfL -o pos.apk $B/pos-v1.0.5/Semanis-POS.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -29,7 +26,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: python3 .github/uji/uji.py; python3 .github/uji/uji.py galeri
+          script: python3 .github/uji/uji.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
