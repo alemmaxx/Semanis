@@ -1,7 +1,7 @@
 /* Auto update dalam app, dikongsi oleh ketiga-tiga app Semanis. Tidak pernah buka pelayar.
    const semak = Kemaskini({tag:'menu', fail:'Semanis-Menu.apk', ver:3, lapang:()=>true, sebelum:()=>{}});  semak(true, mesej) */
 window.Kemaskini=o=>{
-  const Cap=window.Capacitor,REPO='alemmaxx/Semanis',K=o.tag+'_nanti',T=o.tag+'_terus';let P=null,last=0,D=null;
+  const Cap=window.Capacitor,REPO='alemmaxx/Semanis',K=o.tag+'_nanti',T=o.tag+'_terus';let P=null,last=0,gagal=0,D=null;
   try{if(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform())P=(Cap.Plugins&&Cap.Plugins.Updater)||(Cap.registerPlugin&&Cap.registerPlugin('Updater'))||null}catch(e){}
   const get=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},set=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
   const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
@@ -32,13 +32,13 @@ window.Kemaskini=o=>{
     const say=m=>mesej?mesej(m):kotak(m,'',[['OK',tutup,1]]);
     if(!o.ver||!P){if(manual)say('Versi ujian, tiada auto update');return}
     if(jalan||(!manual&&(Date.now()-last<18e5||Date.now()<get(K)||!lapang())))return;
-    try{const v=await terkini();last=Date.now();
+    try{const v=await terkini();last=Date.now();gagal=0;
       if(v<=o.ver){set(T,0);if(manual)say('App dah versi terkini');return}
       if(!manual&&!lapang()){last=0;return}
       if(Date.now()-get(T)<9e5&&(await P.boleh()).ok)return pasang(v); // baru balik dari tetapan
       kotak('Versi baru dah ada',`1.0.${o.ver} → 1.0.${v}. Data tak hilang.`,[['Nanti',nanti],['Update sekarang',()=>pasang(v),1]]);
-    }catch(e){if(manual)say('Tak dapat semak. Pastikan ada internet')}
+    }catch(e){last=Date.now()-18e5+(++gagal<9?14e3:3e5);if(manual)say('Tak dapat semak. Pastikan ada internet')}
   }
-  if(P){setTimeout(semak,2500);setInterval(()=>semak(),6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(semak,1500)})}
+  if(P){setTimeout(semak,2500);setInterval(()=>semak(),15e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(semak,1500)})}
   return semak;
 };

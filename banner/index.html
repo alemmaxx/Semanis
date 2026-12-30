@@ -57,6 +57,7 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 .gb div{height:88px;display:grid;place-items:center;background:repeating-conic-gradient(#fff 0 25%,#E3E4E0 0 50%) 0 0/16px 16px}
 .gb canvas{max-width:92%;max-height:80px}
 .gb{padding-bottom:6px}.gb button{display:block;width:calc(100% - 12px);margin:6px 6px 0;min-height:44px;border-radius:9px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;padding:2px 4px}
+.gb button.pg{background:var(--kad)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--ink)!important}
 .gb button+button{background:none;color:var(--me);box-shadow:inset 0 0 0 2px var(--me)}
 #pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 #pal button{height:46px;border-radius:10px;overflow:hidden;display:flex;padding:0;border:2px solid var(--kad);box-shadow:0 0 0 1.5px var(--grs)}
@@ -424,12 +425,14 @@ function buangLatar(src,kuat=35){
 const letak=async(o,P)=>{const h=Potong.hasil(P);if(!h)return false;o.pt=o.im=h;o.cb=await new Promise(q=>h.toBlob(q,'image/webp',.93));o.ed=Potong.simpan(P);return !P.gagal};
 const proses=async o=>{if(o.vek)o.im=o.asal;else if(o.pt)o.im=o.pt;else return letak(o,await Potong.auto(keKanvas(o.asal,1800)));return true};
 function senaraiGambar(){
-  $('gambar').innerHTML=foto.map((o,i)=>`<div class="gb"><div><canvas></canvas></div>${o.vek?'':`<button type="button" data-l="${i}">Kemas</button>`}<button type="button" data-x="${i}">Padam</button></div>`).join('');
+  $('gambar').innerHTML=foto.map((o,i)=>`<div class="gb"><div><canvas></canvas></div>${o.vek?'':`<button type="button" data-l="${i}">Kemas</button><button type="button" class="pg" data-p="${i}">PNG</button>`}<button type="button" data-x="${i}">Padam</button></div>`).join('');
   [...$('gambar').querySelectorAll('canvas')].forEach((c,i)=>{const[w,h]=saizImg(foto[i].im),k=200/Math.max(w,h);c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(foto[i].im,0,0,c.width,c.height)});
   const c=$('logo').firstElementChild;c.hidden=$('xl').hidden=!logo;if(logo){const[w,h]=saizImg(logo),k=180/Math.max(w,h);c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(logo,0,0,c.width,c.height)}
 }
 const simpanG=()=>dbSet('foto',foto.map(o=>({b:o.b||null,cb:o.cb||null,ed:o.ed||null,u:o.u||null,cut:o.cut})));
-$('gambar').onclick=async e=>{const a=e.target.closest('button');if(!a)return;if(a.dataset.x)foto.splice(+a.dataset.x,1);else{const o=foto[+a.dataset.l];let P=null;$('mg').textContent='Sedang buka...';try{P=o.ed?await Potong.dari(o.ed):await Potong.auto(keKanvas(o.asal,1800))}catch(e){}$('mg').textContent='';P=P&&await Potong.buka(P);if(!P||!foto.includes(o))return;await letak(o,P);$('mg').textContent='Gambar dah dikemaskan.'}simpanG();senaraiGambar();segar()};
+$('gambar').onclick=async e=>{const a=e.target.closest('button');if(!a)return;
+  if(a.dataset.p){const c=foto[+a.dataset.p].im,b=await new Promise(r=>(c.toBlob?c:keKanvas(c,2600)).toBlob(r,'image/png'));if(b)await hantar('gambar-'+(+a.dataset.p+1)+'.png',b).catch(()=>roti('PNG tak dapat dikongsi.'));return}
+  if(a.dataset.x)foto.splice(+a.dataset.x,1);else{const o=foto[+a.dataset.l];let P=null;$('mg').textContent='Sedang buka...';try{P=o.ed?await Potong.dari(o.ed):await Potong.auto(keKanvas(o.asal,1800))}catch(e){}$('mg').textContent='';P=P&&await Potong.buka(P);if(!P||!foto.includes(o))return;await letak(o,P);$('mg').textContent='Gambar dah dikemaskan.'}simpanG();senaraiGambar();segar()};
 $('fg').onchange=async()=>{
   const L=[...$('fg').files];$('fg').value='';if(foto.length&&foto.every(o=>o.u))foto=[];let g=0;
   for(const f of L){if(foto.length>=3){$('mg').textContent='Had 3 gambar. Padam satu untuk tambah.';break}
