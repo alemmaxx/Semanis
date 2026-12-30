@@ -30,10 +30,10 @@ def habis(pkg):
     q=tekan('^(Update|Install)$',60);gambar('pemasang');print(atas());time.sleep(14);print('>>> VERSI KINI',pkg,ver(pkg),flush=True);tekan('^Done$',6);adb('shell','input','keyevent','3')
 adb('shell','settings','put','global','window_animation_scale','0')
 P,M='com.semanis.pos','com.semanis.menu'
-mula(P,'pos.apk',True);gambar('pos-popup');tekan('Update sekarang',40);habis(P)
-mula(M,'menu.apk',True);cari('Update sekarang',40);adb('shell','svc','wifi','disable');adb('shell','svc','data','disable');time.sleep(3);tekan('Update sekarang');cari('terputus',90);gambar('terputus');print('putus:',teks(),atas())
-adb('shell','svc','wifi','enable');adb('shell','svc','data','enable');time.sleep(12);tekan('Cuba lagi');habis(M)
-mula(M,'menu.apk',False);tekan('Update sekarang',40);cari('Buka tetapan',15);gambar('izin');tekan('Buka tetapan');time.sleep(4);gambar('tetapan');print(atas(),teks());tekan('Allow from this source',10);time.sleep(3);adb('shell','input','keyevent','4');time.sleep(4);print(atas())
-if 'semanis' not in str(atas()):buka(M)
-gambar('balik');print(teks());habis(M)
+
+for k in range(2):
+    mula(P,'pos.apk',True);t=time.time();q=cari('Update sekarang',110);print('muncul selepas',round(time.time()-t),q,flush=True)
+    print(teks(),atas());print(adb('shell','ping','-c','1','-W','3','github.com')[-160:])
+    L=[l for l in adb('logcat','-d').splitlines() if re.search(r'com.semanis.pos|Capacitor/|chromium.*(ERROR|CONSOLE)',l)];print('\n'.join(l[:220] for l in L[-14:]))
+    if q:tekan('Update sekarang');habis(P)
 print('AKHIR')
