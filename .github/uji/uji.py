@@ -31,9 +31,12 @@ def habis(pkg):
 adb('shell','settings','put','global','window_animation_scale','0')
 P,M='com.semanis.pos','com.semanis.menu'
 
-for k in range(2):
-    mula(P,'pos.apk',True);t=time.time();q=cari('Update sekarang',110);print('muncul selepas',round(time.time()-t),q,flush=True)
-    print(teks(),atas());print(adb('shell','ping','-c','1','-W','3','github.com')[-160:])
-    L=[l for l in adb('logcat','-d').splitlines() if re.search(r'com.semanis.pos|Capacitor/|chromium.*(ERROR|CONSOLE)',l)];print('\n'.join(l[:220] for l in L[-14:]))
-    if q:tekan('Update sekarang');habis(P)
+
+adb('shell','settings','put','global','hide_error_dialogs','1');time.sleep(45)
+for i in range(4):
+    if not tekan('^Wait$',5):break
+for pkg,apk in((P,'pos.apk'),('com.semanis.banner','banner.apk'),(M,'menu.apk')):
+    mula(pkg,apk,True);t=time.time();q=tekan('Update sekarang',90);print('muncul selepas',round(time.time()-t))
+    if q:habis(pkg)
+    else:print(teks(),atas())
 print('AKHIR')
