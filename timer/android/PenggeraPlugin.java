@@ -36,9 +36,31 @@ public class PenggeraPlugin extends Plugin {
         return Uri.parse("android.resource://" + c.getPackageName() + "/" + c.getResources().getIdentifier(n, "raw", c.getPackageName()));
     }
 
-    private static PendingIntent niat(Context c, int id, String tajuk, String bunyi) {
-        Intent i = new Intent(c, PenggeraReceiver.class).putExtra("id", id).putExtra("tajuk", tajuk).putExtra("bunyi", bunyi);
+    private static PendingIntent niat(Context c, int id, String tajuk, String bunyi, boolean getar) {
+        Intent i = new Intent(c, PenggeraReceiver.class).putExtra("id", id).putExtra("tajuk", tajuk).putExtra("bunyi", bunyi).putExtra("getar", getar);
         return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Mainkan bunyi pada kelantangan penggera yang penuh. */
+    static MediaPlayer mainkan(Context c, String nama, boolean ulang) throws Exception {
+        MediaPlayer p = new MediaPlayer();
+        try {
+            p.setAudioAttributes(JENIS);
+            p.setDataSource(c, fail(c, nama));
+            p.setLooping(ulang);
+            p.prepare();
+            kuat(c);
+            p.start();
+            return p;
+        } catch (Exception e) { p.release(); throw e; }
+    }
+
+    static void getarkan(Context c, boolean ulang) {
+        Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+        if (v == null) return;
+        long[] r = { 0, 500, 300 };
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(r, ulang ? 0 : -1), JENIS);
+        else v.vibrate(r, ulang ? 0 : -1, JENIS);
     }
 
     /** Naikkan kelantangan penggera ke paling tinggi; kelantangan asal disimpan untuk dipulangkan. */
@@ -87,7 +109,7 @@ public class PenggeraPlugin extends Plugin {
         long at = call.getData().optLong("at", 0);
         if (at <= 0) { call.reject("Masa tidak sah"); return; }
         AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent p = niat(c, id, call.getString("tajuk", "Timer siap"), call.getString("bunyi", "loceng"));
+        PendingIntent p = niat(c, id, call.getString("tajuk", "Timer siap"), call.getString("bunyi", "loceng"), Boolean.TRUE.equals(call.getBoolean("getar", true)));
         try {
             PendingIntent app = PendingIntent.getActivity(c, 90, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             a.setAlarmClock(new AlarmManager.AlarmClockInfo(at, app), p);
@@ -101,7 +123,8 @@ public class PenggeraPlugin extends Plugin {
     public void batal(PluginCall call) {
         Context c = getContext();
         int id = call.getInt("id", 0);
-        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(niat(c, id, "", ""));
+        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(niat(c, id, "", "", false));
+        c.stopService(new Intent(c, PenggeraService.class));
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(100 + id);
         if (main == null) pulang(getContext());
         call.resolve();
@@ -112,23 +135,9 @@ public class PenggeraPlugin extends Plugin {
         boolean ulang = Boolean.TRUE.equals(call.getBoolean("ulang", true));
         synchronized (this) {
             padam();
-            try {
-                main = new MediaPlayer();
-                main.setAudioAttributes(JENIS);
-                main.setDataSource(getContext(), fail(getContext(), call.getString("nama", "loceng")));
-                main.setLooping(ulang);
-                main.prepare();
-                kuat(getContext());
-                main.start();
-            } catch (Exception e) { padam(); call.reject("Bunyi gagal: " + e.getMessage()); return; }
-            if (Boolean.TRUE.equals(call.getBoolean("getar", true))) {
-                Vibrator v = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
-                long[] r = { 0, 500, 300 };
-                if (v != null) {
-                    if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(r, ulang ? 0 : -1), JENIS);
-                    else v.vibrate(r, ulang ? 0 : -1, JENIS);
-                }
-            }
+            try { main = mainkan(getContext(), call.getString("nama", "loceng"), ulang); }
+            catch (Exception e) { padam(); call.reject("Bunyi gagal: " + e.getMessage()); return; }
+            if (Boolean.TRUE.equals(call.getBoolean("getar", true))) getarkan(getContext(), ulang);
         }
         call.resolve();
     }

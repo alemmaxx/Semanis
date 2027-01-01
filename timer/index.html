@@ -101,7 +101,7 @@ const E=NAMA.map((n,i)=>{const k=$('k'+i);k.innerHTML=`<div class="isi"></div><b
 let lagu=null,henti=0,bunyiKini='';
 function bising(n,kali){const k=n+(kali?'!':'');if(bunyiKini===k)return;senyap();bunyiKini=k;if(P)diam(P.bunyi({nama:n,getar:!!S.getar,ulang:!kali}));else{lagu=new Audio('bunyi/'+n+'.wav');lagu.loop=!kali;diam(lagu.play());if(S.getar&&navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}}clearTimeout(henti);henti=setTimeout(senyap,kali?3200:180000)}
 function senyap(){clearTimeout(henti);bunyiKini='';if(lagu){lagu.pause();lagu=null}if(P)diam(P.senyap())}
-const pasang=i=>{if(P)diam(P.set({id:i,at:S.T[i].tamat,tajuk:'Timer '+NAMA[i].toLowerCase()+' siap',bunyi:S.bunyi}))},buang=i=>{if(P)diam(P.batal({id:i}))};
+const pasang=i=>{if(P)diam(P.set({id:i,at:S.T[i].tamat,tajuk:'Timer '+NAMA[i].toLowerCase()+' siap',bunyi:S.bunyi,getar:!!S.getar}))},buang=i=>{if(P)diam(P.batal({id:i}))};
 
 let dahBunyi=[false,false],minta=false;
 function reset(i){const t=S.T[i];if(hal(t)==='siap'||dahBunyi[i])senyap();t.tamat=0;t.baki=null;dahBunyi[i]=false;buang(i)}
@@ -148,7 +148,7 @@ $('dms').onclick=()=>{const s=jum();if(!s)return;reset(pil);S.T[pil].set=s;simpa
 const isiB=()=>{$('bunyi').innerHTML=BUNYI.map(([k,n])=>`<button type="button" data-b="${k}" aria-pressed="${k===S.bunyi}">${n}</button>`).join('')};
 $('tetap').onclick=()=>{isiB();$('getar').checked=S.getar;$('ver').textContent=App.versi();$('dt').showModal()};
 $('bunyi').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.bunyi=b.dataset.b;simpan();isiB();S.T.forEach((t,i)=>{if(hal(t)==='jalan')pasang(i)});bunyiKini='';bising(S.bunyi,true)};
-$('getar').onchange=()=>{S.getar=$('getar').checked;simpan()};
+$('getar').onchange=()=>{S.getar=$('getar').checked;simpan();S.T.forEach((t,i)=>{if(hal(t)==='jalan')pasang(i)})};
 $('dtb').onclick=()=>$('dt').close();$('kemas').onclick=()=>{$('dt').close();App.semak(true)};
 // update jangan ganggu masa timer berjalan
 APP.lapang=()=>S.T.every(t=>hal(t)==='sedia');

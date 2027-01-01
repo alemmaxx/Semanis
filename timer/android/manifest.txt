@@ -1,5 +1,9 @@
+app <service android:name=".PenggeraService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 app <receiver android:name=".PenggeraReceiver" android:exported="false" />
 izin <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 izin <uses-permission android:name="android.permission.VIBRATE" />
 izin <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 izin <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+izin <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+izin <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+izin <uses-permission android:name="android.permission.WAKE_LOCK" />
