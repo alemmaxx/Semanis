@@ -87,9 +87,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #2B6CB0;outline-offse
 <script src="app.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='semanis_timer_v1',NAMA=['Atas','Bawah'],BUNYI=[['bip','Bip'],['loceng','Loceng'],['siren','Siren']];
+const $=i=>document.getElementById(i),KEY='semanis_timer_v2',NAMA=['Atas','Bawah'],BUNYI=[['loceng','Loceng'],['bip','Bip'],['siren','Siren']];
 // T[i] = {set: saat, tamat: masa tamat (jalan atau siap), baki: milisaat (pause)}
-let S={T:[{set:180},{set:180}],bunyi:'bip',getar:true};
+let S={T:[{set:180},{set:180}],bunyi:'loceng',getar:true};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.T)&&d.T.length===2&&d.T.every(t=>t&&t.set>0))S={...S,...d}}catch(e){}
 const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const P=App.plug('Penggera'),diam=p=>{try{p&&p.catch&&p.catch(()=>{})}catch(e){}};
@@ -99,7 +99,7 @@ const E=NAMA.map((n,i)=>{const k=$('k'+i);k.innerHTML=`<div class="isi"></div><b
 
 // ---- bunyi: app terbuka = bunyi dari sini; app tertutup = penggera telefon
 let lagu=null,henti=0,bunyiKini='';
-function bising(n,kali){const k=n+(kali?'!':'');if(bunyiKini===k)return;senyap();bunyiKini=k;if(P)diam(P.bunyi({nama:n,getar:!!S.getar,ulang:!kali}));else{lagu=new Audio('bunyi/'+n+'.wav');lagu.loop=!kali;diam(lagu.play());if(S.getar&&navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}}clearTimeout(henti);henti=setTimeout(senyap,kali?1900:180000)}
+function bising(n,kali){const k=n+(kali?'!':'');if(bunyiKini===k)return;senyap();bunyiKini=k;if(P)diam(P.bunyi({nama:n,getar:!!S.getar,ulang:!kali}));else{lagu=new Audio('bunyi/'+n+'.wav');lagu.loop=!kali;diam(lagu.play());if(S.getar&&navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}}clearTimeout(henti);henti=setTimeout(senyap,kali?3200:180000)}
 function senyap(){clearTimeout(henti);bunyiKini='';if(lagu){lagu.pause();lagu=null}if(P)diam(P.senyap())}
 const pasang=i=>{if(P)diam(P.set({id:i,at:S.T[i].tamat,tajuk:'Timer '+NAMA[i].toLowerCase()+' siap',bunyi:S.bunyi}))},buang=i=>{if(P)diam(P.batal({id:i}))};
 

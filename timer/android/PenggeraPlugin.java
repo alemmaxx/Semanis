@@ -6,7 +6,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
@@ -30,13 +32,34 @@ public class PenggeraPlugin extends Plugin {
     static final AudioAttributes JENIS = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
 
     static Uri fail(Context c, String nama) {
-        String n = "loceng".equals(nama) || "siren".equals(nama) ? nama : "bip";
+        String n = "bip".equals(nama) || "siren".equals(nama) ? nama : "loceng";
         return Uri.parse("android.resource://" + c.getPackageName() + "/" + c.getResources().getIdentifier(n, "raw", c.getPackageName()));
     }
 
     private static PendingIntent niat(Context c, int id, String tajuk, String bunyi) {
         Intent i = new Intent(c, PenggeraReceiver.class).putExtra("id", id).putExtra("tajuk", tajuk).putExtra("bunyi", bunyi);
         return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Naikkan kelantangan penggera ke paling tinggi; kelantangan asal disimpan untuk dipulangkan. */
+    static void kuat(Context c) {
+        try {
+            AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            SharedPreferences s = c.getSharedPreferences("penggera", Context.MODE_PRIVATE);
+            int kini = a.getStreamVolume(AudioManager.STREAM_ALARM), had = a.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+            if (kini >= had) return;
+            if (!s.contains("asal")) s.edit().putInt("asal", kini).commit();
+            a.setStreamVolume(AudioManager.STREAM_ALARM, had, 0);
+        } catch (Exception ignored) {}
+    }
+
+    static void pulang(Context c) {
+        try {
+            SharedPreferences s = c.getSharedPreferences("penggera", Context.MODE_PRIVATE);
+            if (!s.contains("asal")) return;
+            ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_ALARM, s.getInt("asal", 5), 0);
+            s.edit().remove("asal").commit();
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -64,7 +87,7 @@ public class PenggeraPlugin extends Plugin {
         long at = call.getData().optLong("at", 0);
         if (at <= 0) { call.reject("Masa tidak sah"); return; }
         AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent p = niat(c, id, call.getString("tajuk", "Timer siap"), call.getString("bunyi", "bip"));
+        PendingIntent p = niat(c, id, call.getString("tajuk", "Timer siap"), call.getString("bunyi", "loceng"));
         try {
             PendingIntent app = PendingIntent.getActivity(c, 90, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             a.setAlarmClock(new AlarmManager.AlarmClockInfo(at, app), p);
@@ -80,6 +103,7 @@ public class PenggeraPlugin extends Plugin {
         int id = call.getInt("id", 0);
         ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(niat(c, id, "", ""));
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(100 + id);
+        if (main == null) pulang(getContext());
         call.resolve();
     }
 
@@ -91,9 +115,10 @@ public class PenggeraPlugin extends Plugin {
             try {
                 main = new MediaPlayer();
                 main.setAudioAttributes(JENIS);
-                main.setDataSource(getContext(), fail(getContext(), call.getString("nama", "bip")));
+                main.setDataSource(getContext(), fail(getContext(), call.getString("nama", "loceng")));
                 main.setLooping(ulang);
                 main.prepare();
+                kuat(getContext());
                 main.start();
             } catch (Exception e) { padam(); call.reject("Bunyi gagal: " + e.getMessage()); return; }
             if (Boolean.TRUE.equals(call.getBoolean("getar", true))) {
@@ -112,6 +137,7 @@ public class PenggeraPlugin extends Plugin {
     public void senyap(PluginCall call) { padam(); call.resolve(); }
 
     private synchronized void padam() {
+        pulang(getContext());
         if (main != null) { try { main.stop(); } catch (Exception ignored) {} main.release(); main = null; }
         Vibrator v = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
         if (v != null) v.cancel();
