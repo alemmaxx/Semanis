@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GaleriPlugin.class);
         registerPlugin(LatarPlugin.class);
         registerPlugin(SkrinPlugin.class);
+        // PLUGIN_APP
         super.onCreate(savedInstanceState);
         if (getResources().getBoolean(R.bool.skrin_sentiasa_hidup)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }

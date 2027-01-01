@@ -1,0 +1,22 @@
+name: Bina APK Semanis Timer
+
+on:
+  push:
+    branches: [main]
+    paths: ['timer/**', 'kongsi/**', '.github/workflows/timer.yml', '.github/workflows/_apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bina:
+    uses: ./.github/workflows/_apk.yml
+    secrets: inherit
+    with:
+      folder: timer
+      nama: Semanis Timer
+      id: com.semanis.timer
+      fail: Semanis-Timer.apk
+      skrin_hidup: 'true'
+      gambar: 'false'

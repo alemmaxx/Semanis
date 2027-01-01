@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Semanis Timer</title>
+<style>
+@font-face{font-family:'Fredoka';font-weight:500;src:url(fonts/fredoka-500.woff2)}
+@font-face{font-family:'Fredoka';font-weight:600;src:url(fonts/fredoka-600.woff2)}
+@font-face{font-family:'Fredoka';font-weight:700;src:url(fonts/fredoka-700.woff2)}
+:root{--coklat:#4A2410;--kuning:#F8C24C;--emas:#F2B63C;--krim:#FFF6E3;--merah:#B8321C;--pandan:#2F5D3A}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{font-family:Fredoka,sans-serif;font-weight:600;color:var(--coklat);background:var(--coklat);display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+.p{position:relative;overflow:hidden;background:var(--krim);container-type:size}
+/* adunan naik ikut masa */
+.p .isi{position:absolute;inset:0;background:var(--emas);transform:scaleY(0);transform-origin:bottom}
+.p::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,#4A241012 0 10px,transparent 10px 74px),repeating-linear-gradient(-45deg,#4A241012 0 10px,transparent 10px 74px)}
+.p .t{position:absolute;inset:0;z-index:2;width:100%;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqh;padding:0 12px 2cqh;text-align:center}
+.p .m{font-weight:700;font-size:min(42cqh,31cqw);line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.p .m.j{font-size:min(36cqh,21.5cqw)}
+.p .a{font-size:clamp(17px,min(9cqh,5.6cqw),34px);line-height:1.15}
+.p .n{position:absolute;z-index:3;left:16px;top:12px;font-weight:700;font-size:clamp(20px,min(11cqh,7cqw),40px);line-height:1;pointer-events:none}
+.p .b{position:absolute;z-index:3;right:12px;top:12px;display:flex;gap:8px}
+.p .b button{min-height:50px;padding:8px 18px;border-radius:14px;font-weight:700;font-size:17px;background:var(--coklat);color:var(--krim)}
+.p .b .r{background:#FFFDF8;color:var(--coklat);box-shadow:inset 0 0 0 2.5px var(--coklat)}
+.p.jeda .m{animation:kelip 1.1s steps(2,jump-none) infinite}
+.p.siap{background:var(--merah);color:#FFF6E3}.p.siap .isi{display:none}.p.siap::after{opacity:.6}
+.p.siap .t{gap:6cqh}.p.siap .t{animation:denyut .7s ease-in-out infinite alternate}
+@keyframes kelip{from{opacity:1}to{opacity:.35}}
+@keyframes denyut{from{transform:scale(.96)}to{transform:scale(1.04)}}
+.t:active .m{transform:scale(.97)}
+#tgh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px 7px 16px;background:var(--coklat);color:var(--krim);z-index:5}
+#tgh img{height:46px;display:block}
+#tgh button{min-height:48px;padding:8px 18px;border-radius:14px;background:var(--kuning);color:var(--coklat);font-weight:700;font-size:17px}
+#k2{padding-bottom:env(safe-area-inset-bottom)}
+dialog.k{border:0;border-radius:26px;padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--krim);color:var(--coklat);margin:auto}
+dialog.k::backdrop{background:#2a1207cc}
+dialog.k h2{margin:0 0 14px;font-size:25px;line-height:1.1;font-weight:700}
+.roda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.roda div{display:grid;gap:8px;text-align:center}
+.roda label{font-size:17px}
+.roda input{width:100%;min-width:0;height:84px;border:3px solid var(--coklat);border-radius:18px;background:#fff;text-align:center;font-weight:700;font-size:46px;font-variant-numeric:tabular-nums;padding:0;-webkit-user-select:text;user-select:text;appearance:textfield;-moz-appearance:textfield}
+.roda input::-webkit-inner-spin-button{appearance:none;-webkit-appearance:none}
+.roda button{height:58px;border-radius:16px;background:var(--kuning);font-weight:700;font-size:34px;line-height:1;padding:0}
+.cip{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.cip button{flex:1 1 auto;min-height:50px;padding:6px 14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px #4A241055;font-size:17px;font-weight:600}
+.cip button[aria-pressed=true]{background:var(--coklat);color:var(--krim);box-shadow:none}
+.dua{display:flex;gap:10px;margin-top:18px}
+.dua button,.l{flex:1;min-height:58px;border-radius:16px;font-size:19px;font-weight:700;background:#F1DFBB}
+.dua .u{background:var(--pandan);color:#fff}
+.l{width:100%;margin-top:16px}
+.g{display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-top:12px;font-size:19px}
+.g input{width:30px;height:30px;accent-color:var(--pandan);margin:0}
+#ver{text-align:center;margin:14px 0 0;font-size:15px;font-weight:500}
+#salah{color:#9C2412;margin:12px 0 0;text-align:center;font-size:17px}
+button:focus-visible,input:focus-visible{outline:4px solid #2B6CB0;outline-offset:-4px}
+@media (max-height:520px){#tgh{padding-block:3px}#tgh img{height:34px}#tgh button{min-height:42px;padding-block:4px}.roda input{height:56px;font-size:34px}.roda button{height:44px}}
+@media (min-width:700px) and (min-height:900px){.p .b button,#tgh button{min-height:62px;font-size:22px;padding-inline:26px}#tgh img{height:66px}}
+@media (prefers-reduced-motion:reduce){.p.siap .t,.p.jeda .m{animation:none}}
+</style>
+</head>
+<body>
+<section class="p" id="k0" aria-label="Timer atas"></section>
+<div id="tgh"><img src="img/logo.svg" alt="Semanis"><button id="tetap" type="button">Tetapan</button></div>
+<section class="p" id="k1" aria-label="Timer bawah"></section>
+
+<dialog class="k" id="dm"><h2 id="dmt"></h2>
+  <div class="roda" id="roda"></div>
+  <div class="cip" id="cepat"></div>
+  <p id="salah" hidden>Masa mesti lebih daripada 0.</p>
+  <div class="dua"><button type="button" id="dmb">Batal</button><button type="button" class="u" id="dms">Simpan</button></div>
+</dialog>
+<dialog class="k" id="dt"><h2>Tetapan</h2>
+  <div style="font-size:19px">Bunyi</div><div class="cip" id="bunyi" style="margin-top:8px"></div>
+  <label class="g">Getar<input type="checkbox" id="getar"></label>
+  <button type="button" class="l" id="kemas">Semak update</button>
+  <p id="ver"></p>
+  <div class="dua"><button type="button" class="u" id="dtb">Siap</button></div>
+</dialog>
+
+<script>window.APP={nama:'Semanis Timer',tag:'timer',fail:'Semanis-Timer.apk',warna:'#4A2410',gelap:true}</script>
+<script src="capacitor.js"></script>
+<script src="update.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='semanis_timer_v1',NAMA=['Atas','Bawah'],BUNYI=[['bip','Bip'],['loceng','Loceng'],['siren','Siren']];
+// T[i] = {set: saat, tamat: masa tamat (jalan atau siap), baki: milisaat (pause)}
+let S={T:[{set:180},{set:180}],bunyi:'bip',getar:true};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.T)&&d.T.length===2&&d.T.every(t=>t&&t.set>0))S={...S,...d}}catch(e){}
+const simpan=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const P=App.plug('Penggera'),diam=p=>{try{p&&p.catch&&p.catch(()=>{})}catch(e){}};
+const hal=t=>t.baki!=null?'jeda':t.tamat?(Date.now()>=t.tamat?'siap':'jalan'):'sedia';
+const teks=s=>{const j=Math.floor(s/3600),m=Math.floor(s/60)%60,d=s%60,z=n=>String(n).padStart(2,'0');return j?j+':'+z(m)+':'+z(d):z(m)+':'+z(d)};
+const E=NAMA.map((n,i)=>{const k=$('k'+i);k.innerHTML=`<div class="isi"></div><button type="button" class="t"><span class="m"></span><span class="a"></span></button><div class="n">${n}</div><div class="b"><button type="button" class="r">Reset</button><button type="button" class="c">Set masa</button></div>`;const q=c=>k.querySelector(c);return{k,isi:q('.isi'),t:q('.t'),m:q('.m'),a:q('.a'),r:q('.r'),c:q('.c')}});
+
+// ---- bunyi: app terbuka = bunyi dari sini; app tertutup = penggera telefon
+let lagu=null,henti=0,bunyiKini='';
+function bising(n,kali){const k=n+(kali?'!':'');if(bunyiKini===k)return;senyap();bunyiKini=k;if(P)diam(P.bunyi({nama:n,getar:!!S.getar,ulang:!kali}));else{lagu=new Audio('bunyi/'+n+'.wav');lagu.loop=!kali;diam(lagu.play());if(S.getar&&navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}}clearTimeout(henti);henti=setTimeout(senyap,kali?1900:180000)}
+function senyap(){clearTimeout(henti);bunyiKini='';if(lagu){lagu.pause();lagu=null}if(P)diam(P.senyap())}
+const pasang=i=>{if(P)diam(P.set({id:i,at:S.T[i].tamat,tajuk:'Timer '+NAMA[i].toLowerCase()+' siap',bunyi:S.bunyi}))},buang=i=>{if(P)diam(P.batal({id:i}))};
+
+let dahBunyi=[false,false],minta=false;
+function reset(i){const t=S.T[i];if(hal(t)==='siap'||dahBunyi[i])senyap();t.tamat=0;t.baki=null;dahBunyi[i]=false;buang(i)}
+function jalan(i,ms){const t=S.T[i];t.baki=null;t.tamat=Date.now()+ms;dahBunyi[i]=false;pasang(i);if(P&&!minta){minta=true;diam(P.minta())}}
+function tekan(i){
+  const t=S.T[i],h=hal(t);
+  if(h==='siap')reset(i);
+  else{reset(1-i); // satu dimulakan, yang satu lagi reset
+    if(h==='jalan'){t.baki=Math.max(1,t.tamat-Date.now());t.tamat=0;buang(i)}
+    else jalan(i,h==='jeda'?t.baki:t.set*1000)}
+  simpan();lukis();
+}
+let lama=['',''];
+function lukis(){
+  S.T.forEach((t,i)=>{const e=E[i],h=hal(t),now=Date.now(),ms=h==='jeda'?t.baki:h==='jalan'?t.tamat-now:t.set*1000;
+    const s=h==='siap'?Math.floor((now-t.tamat)/1000):Math.ceil(ms/1000),x=h==='siap'?'Siap!':teks(s);
+    if(e.m.textContent!==x)e.m.textContent=x;e.m.classList.toggle('j',h!=='siap'&&s>=3600);
+    const a=h==='sedia'?'Tekan untuk mula':h==='jalan'?'Tekan untuk pause':h==='jeda'?'Pause. Tekan untuk sambung':'Lebih '+teks(s)+'. Tekan untuk tutup';if(e.a.textContent!==a)e.a.textContent=a;
+    e.isi.style.transform='scaleY('+(h==='sedia'?0:Math.min(1,Math.max(0,1-ms/(t.set*1000))))+')';
+    if(lama[i]!==h){lama[i]=h;e.k.className='p '+h;e.r.hidden=h==='sedia'}
+    if(h==='siap'&&!dahBunyi[i]&&!document.hidden){dahBunyi[i]=true;buang(i);if(now-t.tamat<36e5)bising(S.bunyi)}
+  });
+}
+E.forEach((e,i)=>{e.t.onclick=()=>tekan(i);e.r.onclick=()=>{reset(i);simpan();lukis()};e.c.onclick=()=>buka(i)});
+setInterval(lukis,200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lukis()});
+
+// ---- set masa
+const U=[['j','Jam',23],['m','Minit',59],['s','Saat',59]];let pil=0;
+$('roda').innerHTML=U.map(([k,n,x])=>`<div><label for="r${k}">${n}</label><button type="button" data-k="${k}" data-d="1" aria-label="Tambah ${n.toLowerCase()}">+</button><input id="r${k}" type="number" inputmode="numeric" min="0" max="${x}"><button type="button" data-k="${k}" data-d="-1" aria-label="Kurang ${n.toLowerCase()}">−</button></div>`).join('');
+$('cepat').innerHTML=[1,2,3,4,5,10].map(m=>`<button type="button" data-m="${m}">${m} minit</button>`).join('');
+const nilai=k=>{const x=U.find(u=>u[0]===k)[2];return Math.min(x,Math.max(0,Math.floor(+$('r'+k).value||0)))},letak=s=>{$('rj').value=Math.floor(s/3600);$('rm').value=Math.floor(s/60)%60;$('rs').value=s%60;tanda()};
+const jum=()=>nilai('j')*3600+nilai('m')*60+nilai('s'),tanda=()=>{const s=jum();$('salah').hidden=s>0;$('dms').disabled=!s;for(const b of $('cepat').children)b.setAttribute('aria-pressed',+b.dataset.m*60===s)};
+function buka(i){pil=i;$('dmt').textContent='Masa timer '+NAMA[i].toLowerCase();letak(S.T[i].set);$('dm').showModal();document.activeElement?.blur?.()}
+let tahan=0;const ubah=b=>{const k=b.dataset.k,x=U.find(u=>u[0]===k)[2]+1;$('r'+k).value=(nilai(k)+ +b.dataset.d+x)%x;tanda()};
+$('roda').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();ubah(b);clearTimeout(tahan);const ul=()=>{ubah(b);tahan=setTimeout(ul,90)};tahan=setTimeout(ul,450)});
+for(const n of['pointerup','pointercancel','pointerleave'])$('roda').addEventListener(n,()=>clearTimeout(tahan));
+$('roda').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)ubah(b)});
+$('roda').addEventListener('input',tanda);$('roda').addEventListener('focusin',e=>{if(e.target.select)e.target.select()});
+$('cepat').onclick=e=>{const b=e.target.closest('button');if(b)letak(b.dataset.m*60)};
+$('dm').addEventListener('close',()=>clearTimeout(tahan));$('dmb').onclick=()=>$('dm').close();
+$('dms').onclick=()=>{const s=jum();if(!s)return;reset(pil);S.T[pil].set=s;simpan();lukis();$('dm').close()};
+
+// ---- tetapan
+const isiB=()=>{$('bunyi').innerHTML=BUNYI.map(([k,n])=>`<button type="button" data-b="${k}" aria-pressed="${k===S.bunyi}">${n}</button>`).join('')};
+$('tetap').onclick=()=>{isiB();$('getar').checked=S.getar;$('ver').textContent=App.versi();$('dt').showModal()};
+$('bunyi').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.bunyi=b.dataset.b;simpan();isiB();S.T.forEach((t,i)=>{if(hal(t)==='jalan')pasang(i)});bunyiKini='';bising(S.bunyi,true)};
+$('getar').onchange=()=>{S.getar=$('getar').checked;simpan()};
+$('dtb').onclick=()=>$('dt').close();$('kemas').onclick=()=>{$('dt').close();App.semak(true)};
+// update jangan ganggu masa timer berjalan
+APP.lapang=()=>S.T.every(t=>hal(t)==='sedia');
+lukis();
+}
+</script>
+</body>
+</html>

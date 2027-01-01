@@ -1,6 +1,6 @@
 name: Bina satu app (dikongsi)
 
-# Dipanggil oleh menu.yml dan banner.yml
+# Dipanggil oleh menu.yml, banner.yml dan timer.yml
 on:
   workflow_call:
     inputs:
@@ -9,6 +9,7 @@ on:
       id: {type: string, required: true}       # contoh com.semanis.menu
       fail: {type: string, required: true}     # contoh Semanis-Menu.apk
       skrin_hidup: {type: string, default: 'false'}
+      gambar: {type: string, default: 'true'}  # false = app tak guna gambar, jadi tak minta izin foto
       fail_lama: {type: string, default: ''}   # nama fail lama, supaya app versi lama masih boleh update
 
 permissions:
@@ -23,6 +24,7 @@ jobs:
       ID: ${{ inputs.id }}
       FAIL: ${{ inputs.fail }}
       NO: ${{ github.run_number }}
+      GAMBAR: ${{ inputs.gambar }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -42,6 +44,7 @@ jobs:
         run: |
           mkdir www
           cp -r "$FOLDER"/. www/
+          rm -rf www/android
           cp kongsi/*.js www/
           npm init -y > /dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/app@6 @capacitor/status-bar@6
@@ -57,10 +60,27 @@ jobs:
           for f in kongsi/android/*.java; do sed "s/__PKG__/$ID/g; s/__TAG__/$FOLDER/g" "$f" > "$DIR/$(basename "$f")"; done
           MF=android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<application android:requestLegacyExternalStorage="true"/' $MF
-          sed -i 's#</application>#    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />\n    </application>#' $MF
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $MF
+          IZIN='    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if [ "$GAMBAR" = "true" ]; then
+            sed -i 's#</application>#    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />\n    </application>#' $MF
+            IZIN="$IZIN"'\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />'
+          else
+            rm "$DIR/GaleriPlugin.java" "$DIR/LatarPlugin.java"
+            sed -i '/GaleriPlugin.class/d; /LatarPlugin.class/d' "$DIR/MainActivity.java"
+          fi
+          # bahagian khas app, kalau ada: <folder>/android/*.java, manifest.txt dan <folder>/bunyi/*.wav
+          if [ -d "$FOLDER/android" ]; then
+            for f in "$FOLDER"/android/*.java; do sed "s/__PKG__/$ID/g" "$f" > "$DIR/$(basename "$f")"; done
+            for f in "$FOLDER"/android/*Plugin.java; do sed -i "s#// PLUGIN_APP#registerPlugin($(basename "$f" .java).class);\n        // PLUGIN_APP#" "$DIR/MainActivity.java"; done
+            while read -r jenis baris; do
+              if [ "$jenis" = app ]; then sed -i "s#</application>#    $baris\n    </application>#" $MF; else IZIN="$IZIN\n    $baris"; fi
+            done < "$FOLDER/android/manifest.txt"
+          fi
+          if [ -d "$FOLDER/bunyi" ]; then mkdir -p android/app/src/main/res/raw; cp "$FOLDER"/bunyi/*.wav android/app/src/main/res/raw/; fi
+          sed -i "s#</manifest>#$IZIN\n</manifest>#" $MF
           echo '<resources><bool name="skrin_sentiasa_hidup">${{ inputs.skrin_hidup }}</bool></resources>' > android/app/src/main/res/values/semanis.xml
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
+          if [ "$GAMBAR" = "true" ]; then
           cat >> android/app/build.gradle <<'EOF'
 
           dependencies {
@@ -68,6 +88,7 @@ jobs:
               implementation 'com.google.android.gms:play-services-base:18.5.0'
           }
           EOF
+          fi
           grep -q 'cache-path' android/app/src/main/res/xml/file_paths.xml
           cat $MF
 

@@ -1,0 +1,119 @@
+package __PKG__;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+/** Penggera timer: berbunyi ikut kelantangan penggera telefon, walaupun app ditutup atau skrin dikunci. */
+@CapacitorPlugin(name = "Penggera", permissions = { @Permission(alias = "notis", strings = { "android.permission.POST_NOTIFICATIONS" }) })
+public class PenggeraPlugin extends Plugin {
+    static volatile boolean depan = false;
+    private MediaPlayer main;
+
+    static final AudioAttributes JENIS = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+
+    static Uri fail(Context c, String nama) {
+        String n = "loceng".equals(nama) || "siren".equals(nama) ? nama : "bip";
+        return Uri.parse("android.resource://" + c.getPackageName() + "/" + c.getResources().getIdentifier(n, "raw", c.getPackageName()));
+    }
+
+    private static PendingIntent niat(Context c, int id, String tajuk, String bunyi) {
+        Intent i = new Intent(c, PenggeraReceiver.class).putExtra("id", id).putExtra("tajuk", tajuk).putExtra("bunyi", bunyi);
+        return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @Override
+    protected void handleOnResume() { depan = true; }
+
+    @Override
+    protected void handleOnPause() { depan = false; }
+
+    @Override
+    protected void handleOnDestroy() { depan = false; padam(); }
+
+    @PluginMethod
+    public void minta(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notis") != PermissionState.GRANTED) requestPermissionForAlias("notis", call, "dahMinta");
+        else call.resolve();
+    }
+
+    @PermissionCallback
+    private void dahMinta(PluginCall call) { call.resolve(); }
+
+    @PluginMethod
+    public void set(PluginCall call) {
+        Context c = getContext();
+        int id = call.getInt("id", 0);
+        long at = call.getData().optLong("at", 0);
+        if (at <= 0) { call.reject("Masa tidak sah"); return; }
+        AlarmManager a = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent p = niat(c, id, call.getString("tajuk", "Timer siap"), call.getString("bunyi", "bip"));
+        try {
+            PendingIntent app = PendingIntent.getActivity(c, 90, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+            a.setAlarmClock(new AlarmManager.AlarmClockInfo(at, app), p);
+        } catch (SecurityException e) {
+            a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void batal(PluginCall call) {
+        Context c = getContext();
+        int id = call.getInt("id", 0);
+        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(niat(c, id, "", ""));
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(100 + id);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void bunyi(PluginCall call) {
+        boolean ulang = Boolean.TRUE.equals(call.getBoolean("ulang", true));
+        synchronized (this) {
+            padam();
+            try {
+                main = new MediaPlayer();
+                main.setAudioAttributes(JENIS);
+                main.setDataSource(getContext(), fail(getContext(), call.getString("nama", "bip")));
+                main.setLooping(ulang);
+                main.prepare();
+                main.start();
+            } catch (Exception e) { padam(); call.reject("Bunyi gagal: " + e.getMessage()); return; }
+            if (Boolean.TRUE.equals(call.getBoolean("getar", true))) {
+                Vibrator v = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+                long[] r = { 0, 500, 300 };
+                if (v != null) {
+                    if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(r, ulang ? 0 : -1), JENIS);
+                    else v.vibrate(r, ulang ? 0 : -1, JENIS);
+                }
+            }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void senyap(PluginCall call) { padam(); call.resolve(); }
+
+    private synchronized void padam() {
+        if (main != null) { try { main.stop(); } catch (Exception ignored) {} main.release(); main = null; }
+        Vibrator v = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+        if (v != null) v.cancel();
+    }
+}
