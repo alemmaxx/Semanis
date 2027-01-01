@@ -22,21 +22,40 @@ def tekan(p,had=30):
 atas=lambda:re.findall(r'(?:mResumedActivity|topResumedActivity|ResumedActivity)[:=].*',adb('shell','dumpsys','activity','activities'))[:1]
 def ver(p):return re.findall(r'versionName=\S+',adb('shell','dumpsys','package',p))[:1]
 
-def mula(pkg,apk,izin):
-    print('=====',pkg,izin,flush=True);adb('uninstall',pkg);print(adb('install',apk).strip()[-8:],ver(pkg));adb('shell','appops','set',pkg,'REQUEST_INSTALL_PACKAGES','allow' if izin else 'default');buka(pkg)
-def buka(pkg):adb('shell','monkey','-p',pkg,'-c','android.intent.category.LAUNCHER','1');time.sleep(5)
-def teks():return [a for a,_,_ in nod() if a][-12:]
-def habis(pkg):
-    q=tekan('^(Update|Install)$',60);gambar('pemasang');print(atas());time.sleep(14);print('>>> VERSI KINI',pkg,ver(pkg),flush=True);tekan('^Done$',6);adb('shell','input','keyevent','3')
-adb('shell','settings','put','global','window_animation_scale','0')
-P,M='com.semanis.pos','com.semanis.menu'
 
-
-adb('shell','settings','put','global','hide_error_dialogs','1');time.sleep(45)
-for i in range(4):
-    if not tekan('^Wait$',5):break
-for pkg,apk in((P,'pos.apk'),('com.semanis.banner','banner.apk'),(M,'menu.apk')):
-    mula(pkg,apk,True);t=time.time();q=tekan('Update sekarang',90);print('muncul selepas',round(time.time()-t))
-    if q:habis(pkg)
-    else:print(teks(),atas())
-print('AKHIR')
+T='com.semanis.timer'
+adb('shell','settings','put','global','hide_error_dialogs','1');time.sleep(40)
+for i in range(3):
+    if not tekan('^Wait$',4):break
+adb('uninstall',T);print(adb('install','timer.apk').strip()[-8:],ver(T),flush=True)
+print('izin',sorted(set(re.findall(r'android.permission.\w+',adb('shell','dumpsys','package',T)))))
+def buka():adb('shell','monkey','-p',T,'-c','android.intent.category.LAUNCHER','1');time.sleep(5)
+def teks():return [a for a,_,_ in nod() if a]
+def bunyi():
+    d=adb('shell','dumpsys','audio');return [l.strip()[:200] for l in d.splitlines() if 'USAGE_ALARM' in l and 'state:started' in l][-2:]
+def kuat():
+    d=adb('shell','dumpsys','audio');m=re.search(r'- STREAM_ALARM:(.*?)- STREAM_',d,re.S);return ' '.join(re.findall(r'(?:Max|streamVolume|Current)\S* ?[^\n]{0,60}',m.group(1)))[:150] if m else '?'
+def notis():
+    d=adb('shell','dumpsys','notification').split('mArchive')[0];return bool(re.search(r'NotificationRecord\([^\n]*pkg='+T,d))
+buka();tekan('Set masa');time.sleep(1)
+for _ in range(3):tekan('Kurang minit',6)
+for _ in range(25):
+    q=q if _ else cari('Tambah saat',8)
+    if q:adb('shell','input','tap',*map(str,q))
+tekan('Simpan');time.sleep(1);print(teks()[:6],'kelantangan asal',kuat())
+tekan('Tekan untuk mula');time.sleep(3);print('dialog izin:',teks()[:4]);tekan('^Allow$',8)
+for i in range(40):
+    b=bunyi()
+    if b:break
+    time.sleep(1.5)
+print('>>> APP TERBUKA bunyi:',bool(b),b,'| kuat',kuat(),teks()[:3],flush=True);tekan('untuk tutup',8);time.sleep(2);print('senyap lepas tekan:',not bunyi(),'| kuat',kuat(),teks()[:3])
+for cara,k in(('APP DITUTUP','3'),('SKRIN DIKUNCI','26')):
+    tekan('Tekan untuk mula',8);time.sleep(1);print('dijadual:',T in adb('shell','dumpsys','alarm'));adb('shell','input','keyevent',k)
+    for i in range(40):
+        if notis():break
+        time.sleep(1.5)
+    time.sleep(1);print('>>>',cara,'notis:',notis(),'bunyi:',bool(bunyi()),bunyi(),'| kuat',kuat(),flush=True)
+    time.sleep(8);print('masih ulang lepas 8 saat:',bool(bunyi()))
+    if k=='26':adb('shell','input','keyevent','224');adb('shell','wm','dismiss-keyguard');time.sleep(2)
+    buka();print('buka semula:',teks()[:3],'notis hilang:',not notis(),'bunyi app:',bool(bunyi()));tekan('untuk tutup',8);time.sleep(1);print('senyap:',not bunyi(),'| kuat',kuat())
+L=[l[:220] for l in adb('logcat','-d').splitlines() if re.search(r'FATAL EXCEPTION|semanis.timer.*(Exception|Error)',l)];print('ranap:',L[:5]);print('AKHIR')
