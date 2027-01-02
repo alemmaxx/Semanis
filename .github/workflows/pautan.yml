@@ -1,0 +1,37 @@
+name: Pautan download tetap
+
+# Salin APK terkini setiap app ke Release "versi", supaya pautan iklan tak perlu ditukar:
+# .../releases/download/versi/Semanis-Menu.apk
+on:
+  workflow_run:
+    workflows: ['Bina APK POS', 'Bina APK Semanis Menu', 'Bina APK Semanis Banner', 'Bina APK Semanis Timer']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: pautan
+
+jobs:
+  salin:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          for p in pos:Semanis-POS.apk menu:Semanis-Menu.apk banner:Semanis-Banner.apk timer:Semanis-Timer.apk; do
+            t=${p%%:*}; f=${p##*:}
+            gh release download versi -p "$t.txt" -O v.txt --clobber
+            tag="$t-v1.0.$(tr -d '[:space:]' < v.txt)"
+            ada=$(gh release view versi --json assets -q ".assets[]|select(.name==\"$f\")|.size")
+            baru=$(gh release view "$tag" --json assets -q ".assets[]|select(.name==\"$f\")|.size")
+            lama=$(gh release download versi -p "$t-pautan.txt" -O - 2>/dev/null || true)
+            if [ -n "$ada" ] && [ "$lama" = "$tag" ] && [ "$ada" = "$baru" ]; then echo "$f sudah $tag"; continue; fi
+            gh release download "$tag" -p "$f" -O "$f" --clobber
+            gh release upload versi "$f" --clobber
+            echo "$tag" > "$t-pautan.txt"; gh release upload versi "$t-pautan.txt" --clobber
+            echo "$f -> $tag"
+          done
