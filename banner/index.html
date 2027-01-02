@@ -124,6 +124,17 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 #tapis{display:flex;gap:8px;overflow-x:auto;margin:0 -22px 14px;padding:3px 22px;scrollbar-width:none}
 #tapis button{flex:none;min-height:44px;border-radius:99px;padding:6px 16px;font-weight:600;background:var(--kad);box-shadow:inset 0 0 0 1.5px var(--grs)}
 #tapis button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#pcop{background:var(--kad);border-radius:14px;padding:4px 16px 14px;margin-bottom:22px;max-width:560px}
+#pcop p{margin:10px 0 0;font-size:14px;color:var(--dim)}
+.ch{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--dim);margin:14px 54px 2px 0}
+.cr{display:grid;grid-template-columns:44px minmax(0,1fr) 54px 44px;align-items:center;gap:4px;border-top:1px solid var(--grs)}
+.cr label{margin:0;display:grid;place-items:center;height:50px;cursor:pointer}.cr label:first-child{place-items:center start}
+.cr input[type=checkbox]{width:26px;height:26px;margin:0;accent-color:var(--me)}.cr label.tk input{accent-color:var(--ink)}
+.cr input[type=text]{background:none;border-color:transparent;padding:6px 4px;font-weight:600}.cr input[type=text]:focus{border-color:var(--ink)}
+.cr.x input[type=text]{color:var(--dim)}.cr.x .tk{visibility:hidden}
+.cr button{width:44px;height:44px;background:none;font-size:22px;line-height:1;color:var(--dim)}
+#cf{display:flex;gap:8px;border-top:1px solid var(--grs);padding-top:12px}#cf input{flex:1}
+#kedai.cop .rk{display:none}#kedai.cop .hj{margin-top:0}
 #rak{display:flex;flex-wrap:wrap;gap:22px 18px;align-items:flex-end}
 #rak::after{content:"";flex:3 1 0}
 .k{position:relative;flex:var(--ar) 1 calc(var(--ar) * 215px);max-width:min(100%,calc(var(--ar) * 330px))}
@@ -168,11 +179,18 @@ label.b{display:inline-grid;place-items:center;margin:0;cursor:pointer;font-size
 }
 </style>
 <section id="kedai" aria-label="Pilih banner">
-  <h2 class="hj">Rekaan</h2>
-  <div id="kum" class="cip" role="group" aria-label="Kumpulan rekaan"></div>
-  <div id="gaya" role="group" aria-label="Rekaan"></div>
+  <h2 class="hj rk">Rekaan</h2>
+  <div id="kum" class="cip rk" role="group" aria-label="Kumpulan rekaan"></div>
+  <div id="gaya" class="rk" role="group" aria-label="Rekaan"></div>
   <h2 class="hj">Jenis banner</h2>
   <div id="tapis" role="group" aria-label="Jenis"></div>
+  <div id="pcop" hidden>
+    <label for="ct">Tajuk cop</label><input type="text" id="ct" maxlength="30">
+    <div class="ch" aria-hidden="true"><span>Masuk cop</span><span>Dah tick</span></div>
+    <div id="cl"></div>
+    <form id="cf"><input type="text" id="cn" maxlength="24" placeholder="Nama waffle" aria-label="Nama waffle baru" enterkeyhint="done"><button class="b">Tambah</button></form>
+    <p>Biar "Dah tick" kosong kalau nak tanda guna pen.</p>
+  </div>
   <div id="rak"></div>
 </section>
 </main>
@@ -212,11 +230,17 @@ const J=[
  {id:'pelekat',n:'Pelekat bulat',g:2,p:1,r:1,s:[cm(5,5),cm(7,7),cm(10,10)]},
  {id:'post',n:'Post',g:3,x:1,s:[px(1080,1080),px(1080,1350)]},
  {id:'story',n:'Story / Status',g:3,x:1,s:[px(1080,1920)]},
- {id:'cover',n:'Cover Facebook',g:3,x:1,s:[px(1640,624)]}];
-const G=['Luar kedai','Stand','Cetakan','Media sosial'];
+ {id:'cover',n:'Cover Facebook',g:3,x:1,s:[px(1640,624)]},
+ {id:'cop-tegak',n:'Cop tegak',g:4,c:1,s:[cm(5,7),cm(4,6),cm(6,9)]},
+ {id:'cop-blok',n:'Cop blok',g:4,c:1,s:[cm(8,4),cm(6,3),cm(10,5)]},
+ {id:'cop-tiket',n:'Cop tiket',g:4,c:1,s:[cm(7,5),cm(6,4.3),cm(9,6.4)]},
+ {id:'cop-bulat',n:'Cop bulat',g:4,c:1,r:1,s:[cm(6,6),cm(5,5),cm(7,7)]},
+ {id:'cop-hati',n:'Cop hati',g:4,c:1,s:[cm(7,6.3),cm(6,5.4),cm(9,8.1)]},
+ {id:'cop-jalur',n:'Cop panjang',g:4,c:1,s:[cm(10,2.5),cm(8,2),cm(12,3)]}];
+const G=['Luar kedai','Stand','Cetakan','Media sosial','Cop'],COP=4;
 
 // ---------- keadaan ----------
-let S={d:{...contoh},c:[...PAL[0]],gaya:'bulat',ov:{},pilih:['banner','bunting','post']};
+let S={d:{...contoh},c:[...PAL[0]],gaya:'bulat',ov:{},pilih:['banner','bunting','post'],cop:{t:'Pilihan waffle',i:['Coklat','Kacang','Keju','Pisang','Aiskrim','Madu'].map(n=>({n,a:1,k:0}))}};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.d&&o.c)S={...S,...o}}catch(e){}
 const simpanS=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let foto=[],logo=null,asalLogo=null,tapis=-1,buka=null; // foto: {id,asal,cut,im}
@@ -374,6 +398,7 @@ function jenama(x,b,g,P,bg,al,ukur){ // logo, atau nama kalau tiada logo
 }
 // lukis satu banner penuh pada kanvas w × h
 function lukis(x,w,h,j,gid){
+  if(j.c)return lukisCop(x,w,h,j);
   const g=R[gid]||R.bulat,c=S.c,d=S.d,P={a:c[0],b:c[1],c:c[2],d:c[3],t:mix(c[0],'#FFFFFF',.88)};P.e=[c[2],c[0],c[1],'#F3D9A4'].find(v=>ctr(v,P.d)>5)||'#F3D9A4';
   const ar=w/h,mn=Math.min(w,h),bg=g.tk(P),tx=ink(bg,P),hd=g.hd?g.hd(P):best(bg,gid==='kemas'?[P.c,P.d]:[P.d,CR],P),cs=t=>g.up?t.toUpperCase():t,gar=g.gr&&lum(P.d)<.25?P.d:null;
   const L=senarai(d),ada=[d.tel,d.waktu,d.tempat,d.ig].filter(v=>(v||'').trim()).length;x.save();
@@ -419,6 +444,48 @@ function pelekat(x,w,h,g,P,d){
   lk(d.nama,false);lk(d.tel||d.ig,true);x.restore();
 }
 
+// ---------- cop hitam putih ----------
+let copHati=null,copNama=null,copLogo=null; // copLogo: logo sendiri dalam hitam putih
+const warnaKan=(i,c,W)=>{const[w,h]=saizImg(i),k=document.createElement('canvas');k.width=Math.max(1,Math.round(W));k.height=Math.max(1,Math.round(W*h/w));const y=k.getContext('2d');y.drawImage(i,0,0,k.width,k.height);y.globalCompositeOperation='source-in';y.fillStyle=c;y.fillRect(0,0,k.width,k.height);return k};
+function hitamPutih(i){ // tona gelap jadi hitam, tona cerah jadi lutsinar
+  const c=keKanvas(i,1200),x=c.getContext('2d'),D=x.getImageData(0,0,c.width,c.height),p=D.data,H=new Array(256).fill(0),L=q=>(p[q]*.3+p[q+1]*.59+p[q+2]*.11)|0;let n=0,sm=0;
+  for(let q=0;q<p.length;q+=4)if(p[q+3]>128){const v=L(q);H[v]++;n++;sm+=v}
+  let wB=0,sB=0,mx=-1,T=255,lo=0,hi=0;for(let t=0;t<256;t++){wB+=H[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*H[t];const a=sB/wB,b=(sm-sB)/wF,v=wB*wF*(a-b)**2;if(v>mx){mx=v;T=t;lo=a;hi=b}}
+  if(hi-lo<45)T=255;for(let q=0;q<p.length;q+=4){const g=p[q+3]>128&&L(q)<=T;p[q]=p[q+1]=p[q+2]=0;p[q+3]=g?255:0}x.putImageData(D,0,0);return c;
+}
+const FC=['Fredoka',600,.35],FT7=['Fredoka',700,.35];
+function copTanda(x,X,Y,W,H,c,ax=.5){const i=copLogo||(logo&&copHati);if(!i)return copJenama(x,X,Y,W,H,c,ax);const[w,h]=saizImg(i),k=Math.min(W/w,H/h);x.drawImage(warnaKan(i,c,w*k*1.5),X+(W-w*k)*ax,Y+(H-h*k)/2,w*k,h*k)}
+function copJenama(x,X,Y,W,H,c,ax=.5){const n=S.d.nama.trim();if(/^semanis$/i.test(n)&&copNama){const w=Math.min(W,H*1000/350);x.drawImage(warnaKan(copNama,c,w*1.5),X+(W-w)*ax,Y+(H-w*.35)/2,w,w*.35);return}
+  const m=muat(x,n,['Pacifico',400,.3],W,H,1,1.35);if(m){x.fillStyle=c;tulis(x,m,X,Y+(H-m.h)/2,W,ax?'c':'l')}}
+function copSenarai(x,X,Y,W,H,maks,lajur=3){ // cari bilangan lajur yang beri tulisan paling besar
+  const L=S.cop.i.filter(o=>o.a&&o.n.trim());if(!L.length)return 0;setF(x,FC,100);const tw=L.map(o=>x.measureText(o.n.trim()).width/100);let B=null;
+  for(let n=1;n<=Math.min(lajur,L.length);n++){const b=Math.ceil(L.length/n),cw=[];for(let i=0;i<n;i++)cw.push(Math.max(0,...tw.slice(i*b,i*b+b))+1.42);const s=Math.min(maks,H/(b*1.42-.3),W/(cw.reduce((a,v)=>a+v,0)+(n-1)*.9));if(!B||s>B.s*1.04)B={s,n,b,cw}}
+  const{s,n,b,cw}=B,tot=(cw.reduce((a,v)=>a+v,0)+(n-1)*.9)*s,rh=Math.min(s*1.75,(H+s*.3)/b),y0=Y+(H-(rh*b-(rh-s)))/2;let cx=X+(W-tot)/2;
+  for(let i=0;i<n;i++){for(let k=0;k<b&&i*b+k<L.length;k++){const o=L[i*b+k],y=y0+k*rh,q=s*.94,lw=s*.11;x.strokeStyle=x.fillStyle='#000';x.lineWidth=lw;x.lineJoin=x.lineCap='round';x.beginPath();x.roundRect(cx+lw/2,y+(s-q)/2+lw/2,q-lw,q-lw,s*.16);x.stroke();
+      if(o.k){x.lineWidth=s*.2;x.beginPath();x.moveTo(cx+q*.24,y+s*.5);x.lineTo(cx+q*.46,y+s*.74);x.lineTo(cx+q*.98,y+s*.06);x.stroke()}
+      setF(x,FC,s);x.textAlign='left';x.textBaseline='alphabetic';x.fillText(o.n.trim(),cx+s*1.42,y+s*.5+s*.35)}cx+=(cw[i]+.9)*s}
+  return s;
+}
+const copTajuk=(x,X,Y,W,H,c='#000',al='c')=>{const m=muat(x,S.cop.t,FT7,W,H,1,1.05);if(m){x.fillStyle=c;tulis(x,m,X,Y+(H-m.h)/2,W,al)}};
+const hatiP=(x,X,Y,W,H)=>{const p=(a,b)=>[X+a*W,Y+b*H];x.beginPath();x.moveTo(...p(.5,.16));x.bezierCurveTo(...p(.6,.0),...p(.76,0),...p(.84,.03));x.bezierCurveTo(...p(1.02,.1),...p(1.05,.37),...p(.91,.54));x.lineTo(...p(.57,.965));x.quadraticCurveTo(...p(.5,1.035),...p(.43,.965));x.lineTo(...p(.09,.54));x.bezierCurveTo(...p(-.05,.37),...p(-.02,.1),...p(.16,.03));x.bezierCurveTo(...p(.24,0),...p(.4,.0),...p(.5,.16));x.closePath()};
+function lukisCop(x,w,h,j){
+  const u=Math.min(w,h),K='#000',V='#fff',ad=!!S.cop.t.trim();let s=0;x.save();x.fillStyle=V;x.fillRect(0,0,w,h);x.strokeStyle=x.fillStyle=K;x.lineJoin='round';
+  const bingkai=(m,l,r)=>{x.strokeStyle=K;x.lineWidth=u*l;x.beginPath();x.roundRect(u*m,u*m,w-2*u*m,h-2*u*m,u*r);x.stroke()};
+  if(j.id==='cop-tegak'){bingkai(.03,.03,.09);bingkai(.07,.009,.06);
+    copTanda(x,w*.16,h*.085,w*.68,h*.3,K);if(ad)copTajuk(x,w*.13,h*.405,w*.74,h*.07);const y=h*(ad?.505:.42);x.fillStyle=K;x.fillRect(w*.13,y-h*.016,w*.74,u*.012);s=copSenarai(x,w*.13,y+h*.015,w*.74,h*.925-y-h*.015,h*.075,2);
+  }else if(j.id==='cop-blok'){const a=w*.36;x.fillRect(0,0,w,h);x.fillStyle=V;x.beginPath();x.roundRect(a,u*.035,w-a-u*.035,h-u*.07,u*.05);x.fill();
+    copTanda(x,a*.1,h*.12,a*.8,h*.76,V);const X=a+u*.1,W=w-a-u*.235;if(ad){copTajuk(x,X,h*.1,W,h*.17);x.fillStyle=K;x.fillRect(X,h*.3,W,u*.014)}s=copSenarai(x,X,h*(ad?.37:.12),W,h*(ad?.53:.76),h*.145,2);
+  }else if(j.id==='cop-tiket'){const R=u*.034,nx=Math.round(w/(R*2)),ny=Math.round(h/(R*2)),dx=w/nx,dy=h/ny;x.fillRect(R,R,w-2*R,h-2*R);for(let i=0;i<nx;i++)for(const y of[R,h-R])bulatan(x,(i+.5)*dx,y,Math.max(R,dx*.5),K);for(let i=0;i<ny;i++)for(const X of[R,w-R])bulatan(x,X,(i+.5)*dy,Math.max(R,dy*.5),K);
+    const H=h*.3;copJenama(x,w*.2,u*.085,w*.6,H-u*.03,V);const y=u*.085+H+u*.01,b=h*(ad?.13:0);x.fillStyle=V;x.fillRect(u*.085,y,w-u*.17,h-y-u*.085);if(ad)copTajuk(x,w*.1,y+h*.035,w*.8,b);s=copSenarai(x,w*.1,y+b+h*.06,w*.8,h-y-b-u*.085-h*.11,h*.11);
+  }else if(j.id==='cop-bulat'){const r=w/2,ling=(a,l)=>{x.strokeStyle=K;x.lineWidth=r*l;x.beginPath();x.arc(r,r,r*a,0,2*PI);x.stroke()};bulatan(x,r,r,r*.99,K);bulatan(x,r,r,r*.74,V);ling(.69,.014);
+    const lk=(t,bw)=>{t=t.trim();if(!t)return;let z=r*.19;const uk=()=>{setF(x,FT7,z);return[...t].reduce((a,c)=>a+x.measureText(c).width+z*.07,0)};let tw=uk();const mx=r*.86*PI*.72;if(tw>mx){z*=mx/tw;tw=uk()}x.fillStyle=V;x.textAlign='center';x.textBaseline='alphabetic';const q=r*.865;let a=-tw/2/q;for(const c of t){const cw=x.measureText(c).width+z*.07;a+=cw/2/q;x.save();x.translate(r,r);x.rotate(bw?-a:a);x.fillText(c,0,(bw?q:-q)+z*.35);x.restore();a+=cw/2/q}};
+    lk(S.cop.t,false);lk(S.d.ig||S.d.tel||S.d.nama,true);copJenama(x,r*.58,r*.4,r*.84,r*.3,K);s=copSenarai(x,r*.49,r*.76,r*1.02,r*.62,r*.17,2);
+  }else if(j.id==='cop-hati'){hatiP(x,w*.02,h*.02,w*.96,h*.96);x.save();x.clip();for(const[c,l]of[[K,.096]]){x.strokeStyle=c;x.lineWidth=u*l;x.stroke()}x.restore();
+    if(ad)copTajuk(x,w*.2,h*.235,w*.6,h*.08);s=copSenarai(x,w*.2,h*(ad?.345:.27),w*.6,h*(ad?.22:.29),h*.085);copJenama(x,w*.35,h*.62,w*.3,h*.13,K);
+  }else{bingkai(.05,.05,.2);copJenama(x,h*.25,h*.14,w*.27,ad?h*.5:h*.72,K);if(ad)copTajuk(x,h*.25,h*.64,w*.27,h*.17);const X=h*.25+w*.27+h*.17;x.fillStyle=K;x.fillRect(X,h*.2,u*.02,h*.6);s=copSenarai(x,X+h*.2,h*.15,w-X-h*.42,h*.7,h*.22,8)}
+  x.restore();j.em=s/w*saiz(j)[1];
+}
+
 // ---------- paparan ----------
 const saiz=j=>j.s[S.ov[j.id]?.s||0]||j.s[0],gy=j=>S.ov[j.id]?.g||S.gaya;
 function kanvas(c,j,W,g){const s=saiz(j),r=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(w*s[2]/s[1]));c.width=w;c.height=h;lukis(c.getContext('2d'),w,h,j,g||gy(j))}
@@ -427,10 +494,12 @@ $('kum').innerHTML=GU.map(([k,n])=>`<button type="button" data-u="${k}" aria-pre
 const tapisG=()=>{for(const b of $('kum').children)b.setAttribute('aria-pressed',b.dataset.u===gu);for(const b of $('gaya').children)b.hidden=!!gu&&R[b.dataset.g].u!==gu;$('gaya').scrollLeft=0;segar()};
 $('kum').onclick=e=>{const b=e.target.closest('button');if(b){gu=b.dataset.u;tapisG()}};
 $('gaya').innerHTML=susunan.map(k=>[k,R[k]]).map(([k,v])=>`<button type="button" data-g="${k}"><canvas width="3" height="1"></canvas>${v.n}</button>`).join('');
-$('tapis').innerHTML=['Semua',...G].map((n,i)=>`<button type="button" data-t="${i-1}">${n}</button>`).join('');
+$('tapis').innerHTML=[-1,COP,0,1,2,3].map(i=>`<button type="button" data-t="${i}">${i<0?'Semua':G[i]}</button>`).join('');
 $('pal').innerHTML=PAL.map((p,i)=>`<button type="button" data-p="${i}" aria-label="Set warna ${i+1}">${p.map(c=>`<i style="background:${c}"></i>`).join('')}</button>`).join('');
+const pil=()=>J.filter(j=>S.pilih.includes(j.id)&&(tapis===COP?j.c:tapis<0||!j.c));
 const papar=()=>J.filter(j=>tapis<0||j.g===tapis);
 function rak(){
+  const cp=tapis===COP;$('kedai').classList.toggle('cop',cp);$('pcop').hidden=!cp;
   $('rak').innerHTML=papar().map(j=>{const s=saiz(j);return `<div class="k${j.r?' bulat':''}" data-j="${j.id}" style="--ar:${(s[1]/s[2]).toFixed(3)}"><button class="p" type="button" aria-label="Besarkan ${j.n}"><canvas width="1" height="1" style="aspect-ratio:${s[1]}/${s[2]}"></canvas></button><label class="t"><input type="checkbox" id="k-${j.id}"><span>${j.n}<small>${s[0]}</small></span></label></div>`}).join('');
   for(const b of $('tapis').children)b.setAttribute('aria-pressed',+b.dataset.t===tapis);segar();
 }
@@ -438,11 +507,16 @@ let tm,tg;const segar=()=>{cancelAnimationFrame(tm);tm=requestAnimationFrame(()=
   for(const k of $('rak').children){const j=J.find(v=>v.id===k.dataset.j),c=k.querySelector('canvas'),on=S.pilih.includes(j.id);if(c.clientWidth)kanvas(c,j,c.clientWidth);k.classList.toggle('on',on);k.querySelector('input').checked=on}
   for(const b of $('gaya').children)b.setAttribute('aria-pressed',b.dataset.g===S.gaya);clearTimeout(tg);const kc=[...$('gaya').children];const sk=i=>{const t=performance.now();while(i<kc.length&&performance.now()-t<14){const c=kc[i].firstElementChild;if(c.clientWidth)kanvas(c,{...J[0],s:[ft(5,2.6)],id:'x'},c.clientWidth,kc[i].dataset.g);i++}if(i<kc.length)tg=setTimeout(sk,16,i)};tg=setTimeout(sk,60,0);
   [...$('pal').children].forEach((b,i)=>b.setAttribute('aria-pressed',PAL[i].join()===S.c.join()));S.c.forEach((c,i)=>$('c'+i).value=c);
-  const n=S.pilih.length;$('kira').textContent=n?n+' banner dipilih':'Tanda banner dulu';$('simpan').disabled=!n;$('simpan').style.opacity=n?1:.5;$('semua').textContent=papar().every(j=>S.pilih.includes(j.id))?'Buang pilihan':'Pilih semua';
+  const n=pil().length,jn=tapis===COP?'cop':'banner';$('kira').textContent=n?`${n} ${jn} dipilih`:`Tanda ${jn} dulu`;$('simpan').disabled=!n;$('simpan').style.opacity=n?1:.5;$('semua').textContent=papar().every(j=>S.pilih.includes(j.id))?'Buang pilihan':'Pilih semua';
   if(buka)besar();
 })};
 const ubah=()=>{simpanS();segar()};
 for(const k in contoh){$(k).value=S.d[k]??'';$(k).addEventListener('input',()=>{S.d[k]=$(k).value;ubah()})}
+const binaCop=()=>{$('cl').innerHTML=S.cop.i.map((o,i)=>`<div class="cr${o.a?'':' x'}" data-i="${i}"><label><input type="checkbox" data-c="a" aria-label="Masuk cop"${o.a?' checked':''}></label><input type="text" maxlength="24" aria-label="Nama waffle"><label class="tk"><input type="checkbox" data-c="k" aria-label="Dah tick"${o.k?' checked':''}></label><button type="button" aria-label="Padam">×</button></div>`).join('');[...$('cl').children].forEach((r,i)=>r.querySelector('[type=text]').value=S.cop.i[i].n)};
+if(!S.cop||!Array.isArray(S.cop.i))S.cop={t:'Pilihan waffle',i:[]};binaCop();$('ct').value=S.cop.t;$('ct').oninput=()=>{S.cop.t=$('ct').value;ubah()};
+$('cl').oninput=e=>{const r=e.target.closest('.cr'),o=S.cop.i[+r.dataset.i],c=e.target.dataset.c;if(c){o[c]=e.target.checked?1:0;r.classList.toggle('x',!o.a)}else o.n=e.target.value;ubah()};
+$('cl').onclick=e=>{const b=e.target.closest('button');if(b){S.cop.i.splice(+b.parentNode.dataset.i,1);binaCop();ubah()}};
+$('cf').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n)return $('cn').focus();if(S.cop.i.some(o=>o.n.trim().toLowerCase()===n.toLowerCase())){roti(n+' dah ada dalam senarai.');return}S.cop.i.push({n,a:1,k:0});$('cn').value='';binaCop();ubah()};
 $('gaya').onclick=e=>{const b=e.target.closest('button');if(b){S.gaya=b.dataset.g;for(const k in S.ov)delete S.ov[k].g;ubah()}};
 $('tapis').onclick=e=>{const b=e.target.closest('button');if(b){tapis=+b.dataset.t;rak()}};
 $('pal').onclick=e=>{const b=e.target.closest('button');if(b){S.c=[...PAL[+b.dataset.p]];ubah()}};
@@ -457,10 +531,10 @@ let lw=0;const ro=new ResizeObserver(()=>{if(Math.abs(innerWidth-lw)>8){lw=inner
 let rt;const roti=m=>{const r=$('roti');(buka?$('lihat'):document.body).append(r);r.textContent=m;r.hidden=false;clearTimeout(rt);rt=setTimeout(()=>r.hidden=true,4500)};
 
 // ---------- besarkan ----------
-function bukaBesar(){const j=buka;$('ln').textContent=j.n;$('ls').innerHTML=j.s.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');$('ls').value=S.ov[j.id]?.s||0;$('lg').innerHTML=susunan.map(k=>[k,R[k]]).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('lg').value=gy(j);$('lbb').hidden=!j.p||!!j.r;$('lb').checked=!!S.ov[j.id]?.b;$('lihat').showModal();besar()}
+function bukaBesar(){const j=buka;$('ln').textContent=j.n;$('ls').innerHTML=j.s.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');$('ls').value=S.ov[j.id]?.s||0;$('lg').innerHTML=susunan.map(k=>[k,R[k]]).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('lg').value=gy(j);$('lg').parentNode.hidden=!!j.c;$('lbb').hidden=!j.p||!!j.r;$('lb').checked=!!S.ov[j.id]?.b;$('lihat').showModal();besar()}
 function besar(){const j=buka,s=saiz(j),p=$('pentas'),c=p.firstElementChild,W=Math.min(p.clientWidth-32,(p.clientHeight-32)*s[1]/s[2]);if(W<10)return;kanvas(c,j,W);c.style.width=W+'px';c.style.borderRadius=j.r?'50%':'0';
-  const[a,b]=pxl(j),d=j.x?0:Math.round(a/(s[1]/2.54));let kab=0;if(!j.x)for(const o of foto)if(!o.vek){const q=Math.max(...saizImg(o.im))/(Math.min(s[1],s[2])*.6/2.54);if(q<(s[1]>100||s[2]>100?35:130))kab=1}
-  $('nota').textContent=(j.x?`Fail ${a} × ${b} px.`:`Saiz sebenar ${s[0]}, fail ${a} × ${b} px (${d} dpi).`)+(kab?' Gambar awak agak kecil untuk saiz ni, mungkin nampak kabur bila dicetak.':'')}
+  const[a,b]=pxl(j),d=j.x?0:Math.round(a/(s[1]/2.54));let kab=0;if(!j.x&&!j.c)for(const o of foto)if(!o.vek){const q=Math.max(...saizImg(o.im))/(Math.min(s[1],s[2])*.6/2.54);if(q<(s[1]>100||s[2]>100?35:130))kab=1}
+  $('nota').textContent=(j.x?`Fail ${a} × ${b} px.`:`Saiz sebenar ${s[0]}, fail ${a} × ${b} px (${d} dpi).`)+(kab?' Gambar awak agak kecil untuk saiz ni, mungkin nampak kabur bila dicetak.':'')+(j.c&&j.em&&j.em<.24?' Tulisan jadi kecil. Pilih saiz lebih besar atau kurangkan nama.':'')}
 const ov=(k,v)=>{const o=S.ov[buka.id]||(S.ov[buka.id]={});o[k]=v;simpanS();rak()};
 $('ls').onchange=()=>ov('s',+$('ls').value);$('lg').onchange=()=>ov('g',$('lg').value);$('lb').onchange=()=>ov('b',$('lb').checked);
 $('lihat').addEventListener('close',()=>{buka=null});
@@ -473,7 +547,7 @@ APP.lapang=()=>!sibuk&&!buka&&!/INPUT|TEXTAREA/.test(document.activeElement?.tag
 APP.balik=()=>{if(document.body.classList.contains('isi')){tab(false);return true}return false};
 
 // ---------- simpan fail ----------
-function pxl(j){const s=saiz(j);if(j.x)return[s[1],s[2]];const dpi=Math.max(s[1],s[2])>90?100:300;let a=s[1]/2.54*dpi,b=s[2]/2.54*dpi;const k=Math.min(1,Math.sqrt(16e6/(a*b)),8000/Math.max(a,b));return[Math.round(a*k),Math.round(b*k)]}
+function pxl(j){const s=saiz(j);if(j.x)return[s[1],s[2]];const dpi=j.c?1000:Math.max(s[1],s[2])>90?100:300;let a=s[1]/2.54*dpi,b=s[2]/2.54*dpi;const k=Math.min(1,Math.sqrt(16e6/(a*b)),8000/Math.max(a,b));return[Math.round(a*k),Math.round(b*k)]}
 // toBlob kadang-kadang tersangkut; kalau lambat, guna toDataURL
 const kanBlob=(c,t,q)=>new Promise((r,x)=>{let ok=false;const ke=b=>{if(!ok){ok=true;clearTimeout(m);r(b)}},m=setTimeout(async()=>{try{ke(await(await fetch(c.toDataURL(t,q))).blob())}catch(e){x(e)}},4000);c.toBlob(ke,t,q)});
 async function hasil(j,jenis){
@@ -481,6 +555,7 @@ async function hasil(j,jenis){
   if(jenis!=='PNG'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
   // dengan 3 mm: rekaan memenuhi kawasan lebih, tepi luar dipotong
   lukis(x,w,h,j,gy(j));
+  if(j.c){const D=x.getImageData(0,0,w,h),p=new Uint32Array(D.data.buffer);for(let i=0;i<p.length;i++)p[i]=(p[i]&255)>127?0xFFFFFFFF:0xFF000000;x.putImageData(D,0,0)}
   const b=await kanBlob(c,jenis==='PNG'?'image/png':'image/jpeg',.93);c.width=c.height=0;if(!b)throw Error('kanvas');
   return{b,w,h,tw:bl,cw:(j.x?s[1]/96*2.54:s[1])+2*bl,ch:(j.x?s[2]/96*2.54:s[2])+2*bl,n:`${(S.d.nama||'banner').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'banner'}-${j.id}-${s[0].toLowerCase().replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'')}`};
 }
@@ -513,7 +588,7 @@ async function eksport(L,f,b){
     if(f==='PDF')await hantar(H.length>1?nm+'.pdf':H[0].n+'.pdf',await pdf(H));else if(H.length===1)await hantar(H[0].n+ex,H[0].b);else{for(const h of H)h.n+=ex;if(App.asli())await App.kongsi(H);else await hantar(nm+'.zip',await zip(H))}
   }catch(e){roti('Tak dapat buat fail. Cuba pilih banner lebih sikit.')}b.textContent=t;sibuk=false;
 }
-$('simpan').onclick=()=>eksport(J.filter(j=>S.pilih.includes(j.id)),$('fmt').value,$('simpan'));
+$('simpan').onclick=()=>eksport(pil(),$('fmt').value,$('simpan'));
 
 // ---------- gambar ----------
 const keImg=b=>new Promise((r,x)=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>r(i);i.onerror=()=>{URL.revokeObjectURL(u);x()};i.src=u});
@@ -550,7 +625,7 @@ $('fg').onchange=async()=>{
 };
 $('fl').onchange=async()=>{const f=$('fl').files[0];$('fl').value='';if(!f)return;try{const c=keKanvas(await keImg(f),2000),r=buangLatar(c,20);const lg=r&&r.p>.02&&r.p<.96?r.c:c;setLogo(lg);const b=await new Promise(r=>lg.toBlob(r,'image/png'));dbSet('logo',b);senaraiGambar();segar()}catch(e){roti('Logo tak dapat dibuka. Cuba JPG atau PNG.')}};
 $('xl').onclick=()=>{setLogo(null);dbSet('logo','tiada');senaraiGambar();segar()};
-function setLogo(i){asalLogo=i;if(!i){logo=null;return}
+function setLogo(i,asal){asalLogo=i;copLogo=i&&!asal?hitamPutih(i):null;if(!i){logo=null;return}
   const[a,b]=saizImg(i),k=1300/Math.max(a,b),w=Math.round(a*k),h=Math.round(b*k),t=22,mk=()=>{const c=document.createElement('canvas');c.width=w+2*t;c.height=h+2*t;return c};
   const m=mk(),x=m.getContext('2d');x.drawImage(i,t,t,w,h);const px=x.getImageData(t,t,w,h).data;let kosong=0;for(let q=3;q<px.length;q+=400)if(px[q]<20)kosong++;
   if(kosong<px.length/400*.04){logo=i;return}
@@ -562,10 +637,11 @@ function setLogo(i){asalLogo=i;if(!i){logo=null;return}
 const dariFail=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
 async function mula(){
   if(!Array.isArray(S.pilih))S.pilih=[];if(!R[S.gaya])S.gaya='bulat';rak();tab(false);
-  const T=Object.values(R).flatMap(g=>[g.f,g.k]);const fnt=Promise.all([...T.map(f=>document.fonts.load(`${f[1]} 40px ${f[0]}`).catch(()=>{})),...['"Baloo 2"','Fredoka','Poppins','Archivo'].map(f=>document.fonts.load(`600 40px ${f}`).catch(()=>{})),...['"Baloo 2"','Archivo','Poppins'].map(f=>document.fonts.load(`700 40px ${f}`).catch(()=>{})),document.fonts.load('800 40px "Playfair Display"').catch(()=>{})]);
+  const T=[...Object.values(R).flatMap(g=>[g.f,g.k]),['Pacifico',400],['Fredoka',600],['Fredoka',700]];const fnt=Promise.all([...T.map(f=>document.fonts.load(`${f[1]} 40px ${f[0]}`).catch(()=>{})),...['"Baloo 2"','Fredoka','Poppins','Archivo'].map(f=>document.fonts.load(`600 40px ${f}`).catch(()=>{})),...['"Baloo 2"','Archivo','Poppins'].map(f=>document.fonts.load(`700 40px ${f}`).catch(()=>{})),document.fonts.load('800 40px "Playfair Display"').catch(()=>{})]);
+  [copHati,copNama]=await Promise.all(['img/cop-hati.svg','img/cop-nama.svg'].map(dariFail));
   const g=await dbGet('foto')||['img/coklat.svg','img/aiskrim.svg','img/kopi.svg'].map(u=>({u,cut:true}));
   for(const o of g){if(o.u){const i=await dariFail(o.u);if(i)foto.push({u:o.u,asal:i,im:i,cut:true,vek:true})}else if(o.b)try{const n={b:o.b,asal:keKanvas(await keImg(o.b),2600),cut:o.cut,cb:o.cb,ed:o.ed};if(o.cb)n.pt=keKanvas(await keImg(o.cb),2600);await proses(n);foto.push(n)}catch(e){}}
-  const l=await dbGet('logo');if(l&&l!=='tiada')setLogo(await keImg(l).catch(()=>null));else if(!l)setLogo(await dariFail('img/logo.svg'));
+  const l=await dbGet('logo');if(l&&l!=='tiada')setLogo(await keImg(l).catch(()=>null));else if(!l)setLogo(await dariFail('img/logo.svg'),true);
   senaraiGambar();segar();fnt.then(segar);
 }
 mula();
